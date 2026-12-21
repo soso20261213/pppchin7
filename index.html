@@ -574,7 +574,7 @@ function computeAccountStats(accName){
 function computeAllStats(){
   var accStats = {};
   var mergedMap = {};
-  var totalUnsoldCostNeg = 0, totalRealizedPnl = 0, totalRemainCash = 0, totalUnsoldLots = 0, totalSoldLots = 0;
+  var totalUnsoldCostNeg = 0, totalRealizedPnl = 0, totalRemainCash = 0, managedRemainCash = 0, totalUnsoldLots = 0, totalSoldLots = 0;
   var totalEstProceeds = 0, totalEstPnl = 0, pricedCostNeg = 0;
 
   ACCOUNTS.forEach(function(name){
@@ -583,6 +583,7 @@ function computeAllStats(){
     totalUnsoldCostNeg += st.unsoldCostNeg;
     totalRealizedPnl += st.realizedPnl;
     totalRemainCash += st.remainCash;
+    if(name !== '愷嫻') managedRemainCash += st.remainCash;
     totalUnsoldLots += st.unsoldLots;
     totalSoldLots += st.soldLots;
     st.unsoldRows.forEach(function(r){
@@ -621,6 +622,7 @@ function computeAllStats(){
     totalUnsoldCostNeg: totalUnsoldCostNeg,
     totalRealizedPnl: totalRealizedPnl,
     totalRemainCash: totalRemainCash,
+    managedRemainCash: managedRemainCash,
     totalUnsoldLots: totalUnsoldLots,
     totalSoldLots: totalSoldLots,
     totalEstProceeds: totalEstProceeds,
@@ -983,7 +985,7 @@ function renderDashboard(){
     '<div class="kpi-grid">' +
       '<div class="kpi"><div class="kpi-lbl">全戶未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(stats.totalUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(stats.totalUnsoldLots, 3) + ' 張</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(stats.totalRealizedPnl) + '">' + (stats.totalRealizedPnl>0?'+':'') + fmtInt(stats.totalRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(stats.totalSoldLots, 3) + ' 張</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl">帳戶可用剩餘資金（代管總額）</div><div class="kpi-val">' + fmtInt(stats.totalRemainCash) + '</div><div class="kpi-sub">原餘金額＋賣出－買進交割</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">代管剩餘資金（不含愷嫻）</div><div class="kpi-val">' + fmtInt(stats.managedRemainCash) + '</div><div class="kpi-sub">8 戶代管可用加總（原餘＋賣出－買進）</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">未賣預估總市值（扣稅費後）</div><div class="kpi-val">' + estTxt + '</div><div class="kpi-sub">' + estSub + '</div></div>' +
     '</div>';
 
@@ -1063,7 +1065,7 @@ function renderAccountsView(){
       '<div class="sp-card"><div class="lbl">挪用／支用統計</div><div class="val neg">' + fmtInt(sumUse) + '</div></div>' +
     '</div>';
   } else if(name === '愷嫻'){
-    spHtml = '<div class="special-grid"><div class="sp-card"><div class="lbl">全戶代管剩餘總額（9 戶可用加總）</div><div class="val">' + fmtInt(stats.totalRemainCash) + '</div></div>' +
+    spHtml = '<div class="special-grid"><div class="sp-card"><div class="lbl">代管剩餘總額（8 戶・不含愷嫻）</div><div class="val">' + fmtInt(stats.managedRemainCash) + '</div></div>' +
       '<div class="sp-card"><div class="lbl">愷嫻本戶可用餘額</div><div class="val">' + fmtInt(st.remainCash) + '</div></div></div>';
   }
 
