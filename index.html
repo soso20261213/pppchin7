@@ -189,9 +189,11 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .acc-pill.excluded{opacity:.58;border-style:dashed;}
 @media print{
   body{background:#fff;padding:0;}
-  .file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle{display:none!important;}
-  .card,.kpi{box-shadow:none;break-inside:avoid;}
-  tbody tr.pinned{background:#9e3720!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded{display:none!important;}
+  .banner-box,.card,.kpi{box-shadow:none;break-inside:avoid;}
+  .banner-img{max-height:130px;}
+  .brand-ico,tbody tr.pinned{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  tbody tr.pinned{background:#9e3720!important;}
 }
 </style>
 <script src="vendor/xlsx.full.min.js"></script>
@@ -988,7 +990,7 @@ function renderDashboard(){
   var stats = computeAllStats();
   var inc = !!uiState.includeKaixian;
   var scopeAccs = inc ? ACCOUNTS : ACCOUNTS.filter(function(n){ return n !== '愷嫻'; });
-  var scopeLabel = inc ? '含愷嫻（全戶 9 戶）' : '不含愷嫻（8 戶代管）';
+  var scopeLabel = inc ? '含愷嫻（全戶 9 戶）' : '8 戶代管';
   var scUnsoldCostNeg = 0, scRealizedPnl = 0, scRemainCash = 0, scUnsoldLots = 0, scSoldLots = 0;
   var scEstProceeds = 0, scEstPnl = 0, scPricedCostNeg = 0;
   var scMergedMap = {};
@@ -1034,11 +1036,11 @@ function renderDashboard(){
     '<div class="kpi-grid">' +
       '<div class="kpi"><div class="kpi-lbl">未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(scUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(scUnsoldLots, 3) + ' 張｜' + scopeLabel + '</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(scRealizedPnl) + '">' + (scRealizedPnl>0?'+':'') + fmtInt(scRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(scSoldLots, 3) + ' 張</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl">' + (inc?'帳戶可用剩餘資金（含愷嫻）':'代管剩餘資金（不含愷嫻）') + '</div><div class="kpi-val">' + fmtInt(scRemainCash) + '</div><div class="kpi-sub">' + (inc?'9 戶可用加總':'8 戶代管可用加總') + '（原餘＋賣出－買進）</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">' + (inc?'帳戶可用剩餘資金（含愷嫻）':'代管剩餘資金') + '</div><div class="kpi-val">' + fmtInt(scRemainCash) + '</div><div class="kpi-sub">' + (inc?'9 戶可用加總':'8 戶代管可用加總') + '（原餘＋賣出－買進）</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">未賣預估總市值（扣稅費後）</div><div class="kpi-val">' + estTxt + '</div><div class="kpi-sub">' + estSub + '</div></div>' +
     '</div>';
 
-  var pills = '<div class="card"><div class="card-head"><h2 class="card-title">9 大帳戶快速切換<span class="scope-badge">統計範圍：' + scopeLabel + '</span></h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
+  var pills = '<div class="card"><div class="card-head"><h2 class="card-title">' + (inc?'9 大帳戶快速切換':'8 大代管帳戶') + '<span class="scope-badge">統計範圍：' + scopeLabel + '</span></h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
     ACCOUNTS.map(function(n){
       var s = stats.accStats[n];
       var excl = !inc && n === '愷嫻';
