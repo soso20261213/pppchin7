@@ -218,6 +218,27 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .print-acc-table th{background:#f7f2e9;color:#4f4335;font-weight:800;font-size:10.5px;position:static;}
 .print-acc-table th:first-child,.print-acc-table td:first-child{text-align:left;}
 .print-acc-table tr:last-child td{border-bottom:0;}
+/* Cloud Sync UI */
+.btn-sync{background:#1f6f52;border-color:#17553e;color:#fffdf8;}
+.btn-sync:hover{background:#195c43;}
+.btn-sync.is-busy{opacity:.65;pointer-events:none;}
+.sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.sync-card{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:12.5px;}
+.sync-card.is-newer{border-color:#1f6f52;background:#f2faf6;}
+.sync-card.is-older{border-color:#dfb1ac;background:#fff8f7;}
+.sync-card h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.sync-badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;}
+.sync-badge.new{background:#dceae2;color:#1d543c;}
+.sync-badge.old{background:#fae7e4;color:#a82c22;}
+.sync-badge.eq{background:var(--tray);color:var(--muted);}
+.sync-kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed #e6dccb;font-variant-numeric:tabular-nums;}
+.sync-kv:last-child{border-bottom:none;}
+.sync-field{display:flex;flex-direction:column;gap:4px;margin-bottom:9px;}
+.sync-field label{font-size:12px;font-weight:700;color:var(--muted);}
+.sync-field input{padding:8px 10px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px;outline:none;font-family:inherit;}
+.sync-field input:focus{border-color:var(--red);}
+@media (max-width:600px){.sync-grid{grid-template-columns:1fr;}}
+
 @page{size:A4 portrait;margin:10mm;}
 @media print{
   body{background:#fff;padding:0;}
@@ -354,6 +375,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <button type="button" class="btn btn-primary" id="btnBindXlsx" title="唯讀讀取本機 Excel，絕不會覆蓋原檔">開啟本機 Excel（唯讀）</button>
       <button type="button" class="btn" id="btnImportXlsx" title="唯讀匯入 Excel (.xlsx)">匯入 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportXlsx" title="另存為純數值報表新檔，不會覆蓋您的原始公式 Excel">匯出最新 Excel (.xlsx)</button>
+      <button type="button" class="btn btn-sync" id="btnCloudSync" title="與另一台電腦一鍵同步（自動防舊蓋新）">☁ 一鍵同步</button>
+      <button type="button" class="btn btn-sm" id="btnCloudCfg" title="設定雲端同步金鑰或還原覆蓋前備份">同步設定</button>
       <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
       <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
       <button type="button" class="btn" id="btnExportHtml">匯出核對網頁 (.html)</button>
@@ -420,6 +443,17 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   </div>
 </div>
 
+<div class="modal-bg" id="syncModal" role="dialog" aria-modal="true" aria-label="雲端同步">
+  <div class="modal">
+    <h3><span id="syncModalTitle">雲端同步</span><button type="button" class="btn btn-sm" id="btnCloseSyncModal">關閉</button></h3>
+    <div id="syncModalBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="btnCancelSyncModal">取消</button>
+      <button type="button" class="btn btn-primary" id="btnSaveSyncModal">儲存並立即同步</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -429,7 +463,11 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v27';
+var APP_VERSION = 'v28';
+var SYNC_CFG_KEY = 'pppchin7-sync-cfg-v1';
+var SYNC_BAK_KEY = 'pppchin7-sync-backup-v1';
+var SYNC_FILE_NAME = 'pppchin7-data.json';
+var DEFAULT_GIST_ID = '6e0b5bb45b80c433d40cc5817d72a704';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -487,6 +525,9 @@ function loadData(){
     if(parsed && typeof parsed === 'object'){
       base.hasData = !!parsed.hasData;
       base.updatedAt = parsed.updatedAt || '';
+      base.syncTs = num(parsed.syncTs);
+      base.syncRev = Math.round(num(parsed.syncRev));
+      base.syncDevice = String(parsed.syncDevice || '');
       base.targetPrices = parsed.targetPrices || {};
       base.pinnedStocks = Array.isArray(parsed.pinnedStocks) ? parsed.pinnedStocks : [];
       base.dividendHistory = Array.isArray(parsed.dividendHistory) ? parsed.dividendHistory : [];
@@ -505,8 +546,16 @@ function loadData(){
   }catch(e){ return emptyData(); }
 }
 
-function saveData(){
-  DATA.updatedAt = nowStamp();
+function saveData(opts){
+  if(!opts || !opts.keepSyncMeta){
+    DATA.syncTs = Date.now();
+    DATA.syncRev = Math.max(0, Math.round(num(DATA.syncRev))) + 1;
+    DATA.updatedAt = nowStamp();
+    try{
+      var sc = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}');
+      DATA.syncDevice = (sc && sc.deviceName ? String(sc.deviceName).trim() : '') || DATA.syncDevice || '未命名電腦';
+    }catch(e){}
+  }
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }catch(e){ toast('本機儲存空間不足，請改用匯出 Excel／JSON'); }
 }
 
@@ -1190,7 +1239,28 @@ function exportAuditHtml(){
     'details.raw{background:#fffdf8;border:1px dashed #cbbca3;border-radius:10px;padding:8px 12px;}\n' +
     'details.raw summary{cursor:pointer;font-weight:800;color:#5e5045;font-size:12px;}\n' +
     '@media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr);}table{display:block;overflow-x:auto;}}\n' +
-    '@page{size:A4 portrait;margin:10mm;}\n' +
+    '/* Cloud Sync UI */
+.btn-sync{background:#1f6f52;border-color:#17553e;color:#fffdf8;}
+.btn-sync:hover{background:#195c43;}
+.btn-sync.is-busy{opacity:.65;pointer-events:none;}
+.sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.sync-card{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:12.5px;}
+.sync-card.is-newer{border-color:#1f6f52;background:#f2faf6;}
+.sync-card.is-older{border-color:#dfb1ac;background:#fff8f7;}
+.sync-card h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.sync-badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;}
+.sync-badge.new{background:#dceae2;color:#1d543c;}
+.sync-badge.old{background:#fae7e4;color:#a82c22;}
+.sync-badge.eq{background:var(--tray);color:var(--muted);}
+.sync-kv{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed #e6dccb;font-variant-numeric:tabular-nums;}
+.sync-kv:last-child{border-bottom:none;}
+.sync-field{display:flex;flex-direction:column;gap:4px;margin-bottom:9px;}
+.sync-field label{font-size:12px;font-weight:700;color:var(--muted);}
+.sync-field input{padding:8px 10px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-size:13px;outline:none;font-family:inherit;}
+.sync-field input:focus{border-color:var(--red);}
+@media (max-width:600px){.sync-grid{grid-template-columns:1fr;}}
+
+@page{size:A4 portrait;margin:10mm;}\n' +
     '@media print{\n' +
     '  body{background:#fff;padding:0;font-size:10.5px;}\n' +
     '  .wrap{max-width:none;display:block;}\n' +
@@ -1744,6 +1814,311 @@ document.getElementById('btnSubmitCash').addEventListener('click', function(){
   toast('已新增流水：' + item);
 });
 
+// === Desktop One-Click Cloud Sync (Anti-Overwrite) ===
+var syncModalSaveFn = null;
+function openSyncModal(title, html, saveLabel, onSave){
+  document.getElementById('syncModalTitle').textContent = title;
+  document.getElementById('syncModalBody').innerHTML = html;
+  var sb = document.getElementById('btnSaveSyncModal');
+  sb.textContent = saveLabel || '確定';
+  sb.style.display = onSave ? '' : 'none';
+  syncModalSaveFn = onSave || null;
+  document.getElementById('syncModal').classList.add('open');
+}
+function closeSyncModal(){
+  document.getElementById('syncModal').classList.remove('open');
+  syncModalSaveFn = null;
+}
+function loadSyncCfg(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}');
+    return {
+      gistId: String((raw && raw.gistId) || DEFAULT_GIST_ID).trim(),
+      token: String((raw && raw.token) || '').trim(),
+      deviceName: String((raw && raw.deviceName) || '').trim(),
+      lastSyncedTs: num(raw && raw.lastSyncedTs),
+      lastSyncedRev: num(raw && raw.lastSyncedRev),
+      lastSyncedAt: String((raw && raw.lastSyncedAt) || '')
+    };
+  }catch(e){
+    return { gistId: DEFAULT_GIST_ID, token: '', deviceName: '', lastSyncedTs: 0, lastSyncedRev: 0, lastSyncedAt: '' };
+  }
+}
+function saveSyncCfg(cfg){
+  try{ localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+}
+function getSyncBackupMeta(){
+  try{
+    var raw = localStorage.getItem(SYNC_BAK_KEY);
+    if(!raw) return null;
+    var p = JSON.parse(raw);
+    return p && p.data ? { savedAt: p.savedAt || '', updatedAt: p.data.updatedAt || '—' } : null;
+  }catch(e){ return null; }
+}
+function saveSyncBackup(){
+  try{
+    if(!DATA || !DATA.hasData) return;
+    localStorage.setItem(SYNC_BAK_KEY, JSON.stringify({ savedAt: nowStamp(), data: DATA }));
+  }catch(e){}
+}
+function restoreSyncBackup(){
+  try{
+    var raw = localStorage.getItem(SYNC_BAK_KEY);
+    if(!raw){ toast('目前沒有可還原的備份'); return; }
+    var p = JSON.parse(raw);
+    if(!p || !p.data){ toast('備份格式錯誤'); return; }
+    if(!confirm('確定要還原到覆蓋前備份（備份時間：' + (p.savedAt || '—') + '，資料時間：' + (p.data.updatedAt || '—') + '）？')) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(p.data));
+    DATA = loadData();
+    renderAll();
+    closeSyncModal();
+    toast('已還原到覆蓋前備份！');
+  }catch(e){ toast('還原備份失敗'); }
+}
+function summarizeSyncData(d){
+  var trades = 0, cashflows = 0;
+  if(d && d.accounts){
+    ACCOUNTS.forEach(function(n){
+      var a = d.accounts[n];
+      if(a){
+        if(Array.isArray(a.trades)) trades += a.trades.length;
+        if(Array.isArray(a.cashflows)) cashflows += a.cashflows.length;
+      }
+    });
+  }
+  var divs = Array.isArray(d && d.dividendHistory) ? d.dividendHistory.length : 0;
+  return {
+    hasData: !!(d && d.hasData && (trades > 0 || cashflows > 0 || divs > 0)),
+    syncTs: num(d && d.syncTs),
+    syncRev: Math.round(num(d && d.syncRev)),
+    updatedAt: String((d && d.updatedAt) || '無紀錄'),
+    syncDevice: String((d && d.syncDevice) || '未標記'),
+    trades: trades,
+    cashflows: cashflows,
+    divs: divs
+  };
+}
+function setSyncBusy(busy){
+  var b = document.getElementById('btnCloudSync');
+  if(!b) return;
+  b.classList.toggle('is-busy', !!busy);
+  b.textContent = busy ? '☁ 同步中…' : '☁ 一鍵同步';
+}
+async function fetchRemoteGist(cfg){
+  var resp = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+    method: 'GET',
+    cache: 'no-store',
+    headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token }
+  });
+  if(resp.status === 401 || resp.status === 403) throw new Error('金鑰驗證失敗（請確認 Token 有效且具備 gist 權限）');
+  if(resp.status === 404) throw new Error('找不到此 Gist ID（請確認 Gist ID 正確）');
+  if(!resp.ok) throw new Error('讀取雲端失敗（HTTP ' + resp.status + '）');
+  var json = await resp.json();
+  var files = json && json.files ? json.files : {};
+  var f = files[SYNC_FILE_NAME] || files[Object.keys(files)[0]];
+  if(!f) throw new Error('雲端 Gist 內找不到資料檔');
+  var content = f.content || '';
+  if(f.truncated && f.raw_url){
+    var rawResp = await fetch(f.raw_url, { cache: 'no-store' });
+    if(!rawResp.ok) throw new Error('讀取大型雲端資料檔失敗');
+    content = await rawResp.text();
+  }
+  content = String(content || '').replace(/^\uFEFF/, '').trim();
+  if(!content) return emptyData();
+  return JSON.parse(content);
+}
+async function pushRemoteGist(cfg, payload){
+  if(!payload.syncTs) payload.syncTs = Date.now();
+  if(!payload.syncRev) payload.syncRev = 1;
+  payload.syncDevice = cfg.deviceName || payload.syncDevice || '未命名電腦';
+  if(!payload.updatedAt) payload.updatedAt = nowStamp();
+  var bodyFiles = {};
+  bodyFiles[SYNC_FILE_NAME] = { content: JSON.stringify(payload) };
+  var resp = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+    method: 'PATCH',
+    headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ files: bodyFiles })
+  });
+  if(resp.status === 401 || resp.status === 403) throw new Error('上傳權限不足（請確認 Token 具備 gist 權限）');
+  if(!resp.ok) throw new Error('上傳雲端失敗（HTTP ' + resp.status + '）');
+  cfg.lastSyncedTs = payload.syncTs;
+  cfg.lastSyncedRev = payload.syncRev;
+  cfg.lastSyncedAt = nowStamp();
+  saveSyncCfg(cfg);
+}
+function applyRemoteData(remote, cfg){
+  saveSyncBackup();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
+  DATA = loadData();
+  cfg.lastSyncedTs = num(DATA.syncTs);
+  cfg.lastSyncedRev = Math.round(num(DATA.syncRev));
+  cfg.lastSyncedAt = nowStamp();
+  saveSyncCfg(cfg);
+  renderAll();
+}
+function openSyncConflictModal(remote, cfg, reasonText){
+  var loc = summarizeSyncData(DATA);
+  var rem = summarizeSyncData(remote);
+  var locNewer = loc.syncTs > rem.syncTs;
+  var remNewer = rem.syncTs > loc.syncTs;
+  var html =
+    '<div style="font-size:12.5px;color:#8a4f06;background:#fff4d6;border:1px solid #e6c67c;border-radius:10px;padding:9px 11px;margin-bottom:10px">' +
+      '<strong>防舊蓋新保護已啟動：</strong>' + esc(reasonText || '本機與雲端版本無法自動判斷，請您親自確認要保留哪一份。') +
+    '</div>' +
+    '<div class="sync-grid">' +
+      '<div class="sync-card ' + (locNewer ? 'is-newer' : (remNewer ? 'is-older' : '')) + '">' +
+        '<h4><span>本機資料</span><span class="sync-badge ' + (locNewer ? 'new' : (remNewer ? 'old' : 'eq')) + '">' + (locNewer ? '較新' : (remNewer ? '較舊' : '同時')) + '</span></h4>' +
+        '<div class="sync-kv"><span>更新時間</span><strong>' + esc(loc.updatedAt) + '</strong></div>' +
+        '<div class="sync-kv"><span>裝置</span><span>' + esc(loc.syncDevice) + '</span></div>' +
+        '<div class="sync-kv"><span>版本號</span><span>r' + loc.syncRev + '</span></div>' +
+        '<div class="sync-kv"><span>交易筆數</span><strong>' + fmtInt(loc.trades) + ' 筆</strong></div>' +
+        '<div class="sync-kv"><span>流水筆數</span><strong>' + fmtInt(loc.cashflows) + ' 筆</strong></div>' +
+        '<div class="sync-kv"><span>除權息紀錄</span><strong>' + fmtInt(loc.divs) + ' 筆</strong></div>' +
+      '</div>' +
+      '<div class="sync-card ' + (remNewer ? 'is-newer' : (locNewer ? 'is-older' : '')) + '">' +
+        '<h4><span>雲端資料</span><span class="sync-badge ' + (remNewer ? 'new' : (locNewer ? 'old' : 'eq')) + '">' + (remNewer ? '較新' : (locNewer ? '較舊' : '同時')) + '</span></h4>' +
+        '<div class="sync-kv"><span>更新時間</span><strong>' + esc(rem.updatedAt) + '</strong></div>' +
+        '<div class="sync-kv"><span>裝置</span><span>' + esc(rem.syncDevice) + '</span></div>' +
+        '<div class="sync-kv"><span>版本號</span><span>r' + rem.syncRev + '</span></div>' +
+        '<div class="sync-kv"><span>交易筆數</span><strong>' + fmtInt(rem.trades) + ' 筆</strong></div>' +
+        '<div class="sync-kv"><span>流水筆數</span><strong>' + fmtInt(rem.cashflows) + ' 筆</strong></div>' +
+        '<div class="sync-kv"><span>除權息紀錄</span><strong>' + fmtInt(rem.divs) + ' 筆</strong></div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">' +
+      '<button type="button" class="btn ' + (locNewer ? 'btn-primary' : 'btn-danger') + '" id="btnSyncKeepLocal">保留本機 → 覆蓋雲端</button>' +
+      '<button type="button" class="btn ' + (remNewer ? 'btn-primary' : 'btn-danger') + '" id="btnSyncUseRemote">改用雲端 → 覆蓋本機</button>' +
+    '</div>' +
+    '<div style="font-size:11.5px;color:var(--muted);text-align:center;margin-top:8px">※ 選擇「改用雲端」前，系統會自動在本機保留快照，隨時可於「同步設定」一鍵還原。</div>';
+  openSyncModal('同步版本比較（防舊蓋新）', html, '', null);
+  document.getElementById('btnSyncKeepLocal').addEventListener('click', async function(){
+    if(remNewer && !confirm('⚠️ 警告：本機資料時間較「舊」！確定要用較舊的本機資料覆蓋較新的雲端資料嗎？')) return;
+    try{
+      setSyncBusy(true);
+      saveData();
+      await pushRemoteGist(cfg, DATA);
+      closeSyncModal();
+      toast('已保留本機並上傳至雲端（r' + DATA.syncRev + '）');
+    }catch(e){ toast(e.message || '上傳失敗'); }
+    finally{ setSyncBusy(false); }
+  });
+  document.getElementById('btnSyncUseRemote').addEventListener('click', function(){
+    if(locNewer && !confirm('⚠️ 警告：雲端資料時間較「舊」！確定要用較舊的雲端資料覆蓋較新的本機資料嗎？')) return;
+    applyRemoteData(remote, cfg);
+    closeSyncModal();
+    toast('已改用雲端資料（覆蓋前本機已自動備份）');
+  });
+}
+async function cloudSyncOneClick(){
+  var cfg = loadSyncCfg();
+  if(!cfg.token || !cfg.gistId){
+    openSyncCfgModal('請先完成一次性雲端金鑰設定（可共用阿里貿易同組 gist Token），之後即可一鍵同步。');
+    return;
+  }
+  setSyncBusy(true);
+  try{
+    var remote = await fetchRemoteGist(cfg);
+    var loc = summarizeSyncData(DATA);
+    var rem = summarizeSyncData(remote);
+    if(!loc.hasData && !rem.hasData){ toast('本機與雲端目前都沒有帳務資料'); return; }
+    if(loc.hasData && !rem.hasData){
+      saveData();
+      await pushRemoteGist(cfg, DATA);
+      toast('雲端原為空白，已將本機資料上傳建立基準版本！');
+      return;
+    }
+    if(!loc.hasData && rem.hasData){
+      applyRemoteData(remote, cfg);
+      toast('已從雲端下載最新資料（' + rem.trades + ' 筆交易）！');
+      return;
+    }
+    if(loc.syncTs === rem.syncTs && loc.syncRev === rem.syncRev && loc.syncTs > 0){
+      toast('已是最新同步版本（' + rem.updatedAt + '・r' + rem.syncRev + '）');
+      return;
+    }
+    if(cfg.lastSyncedTs > 0 && rem.syncTs === cfg.lastSyncedTs && loc.syncTs > cfg.lastSyncedTs){
+      await pushRemoteGist(cfg, DATA);
+      toast('已自動上傳本機更新至雲端（r' + DATA.syncRev + '）');
+      return;
+    }
+    if(cfg.lastSyncedTs > 0 && loc.syncTs === cfg.lastSyncedTs && rem.syncTs > cfg.lastSyncedTs){
+      applyRemoteData(remote, cfg);
+      toast('已自動拉取雲端最新資料（' + rem.updatedAt + '・本機舊版已備份）');
+      return;
+    }
+    var reason = '兩台電腦的資料時間或版本不一致';
+    if(cfg.lastSyncedTs > 0 && loc.syncTs > cfg.lastSyncedTs && rem.syncTs > cfg.lastSyncedTs){
+      reason = '偵測到「本機」與「雲端」都有尚未同步的新修改（衝突）';
+    } else if(!cfg.lastSyncedTs){
+      reason = '首次在此電腦連線同步，且本機與雲端皆有資料';
+    }
+    openSyncConflictModal(remote, cfg, reason);
+  }catch(e){ toast(e.message || '雲端同步失敗'); }
+  finally{ setSyncBusy(false); }
+}
+function openSyncCfgModal(tip){
+  var cfg = loadSyncCfg();
+  var bak = getSyncBackupMeta();
+  var loc = summarizeSyncData(DATA);
+  var html =
+    (tip ? '<div style="font-size:12.5px;color:#8a4f06;background:#fff4d6;border:1px solid #e6c67c;border-radius:10px;padding:8px 10px;margin-bottom:10px">' + esc(tip) + '</div>' : '') +
+    '<div class="sync-field"><label>這台電腦名稱（方便比對哪台更新）</label><input id="mSyncDev" placeholder="例如：家裡桌機、公司電腦" value="' + esc(cfg.deviceName) + '"></div>' +
+    '<div class="sync-field"><label>丸股票專屬私密 Gist ID</label><input id="mSyncGist" style="font-family:monospace" value="' + esc(cfg.gistId) + '"></div>' +
+    '<div class="sync-field"><label>GitHub Token（僅需 gist 權限，可與阿里貿易共用同一組，只存於此電腦瀏覽器）</label><input id="mSyncToken" type="password" style="font-family:monospace" placeholder="ghp_... 或 github_pat_..." value="' + esc(cfg.token) + '"></div>' +
+    '<div style="font-size:12px;color:var(--muted);line-height:1.6">' +
+      '<div>目前本機版本：<strong>' + esc(loc.updatedAt) + '</strong>（r' + loc.syncRev + '・' + fmtInt(loc.trades) + ' 筆交易）</div>' +
+      '<div>上次同步時間：<strong>' + esc(cfg.lastSyncedAt || '尚未同步') + '</strong></div>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+      '<button type="button" class="btn btn-sm" id="btnCopySyncCode">複製設定碼給另一台電腦</button>' +
+      '<button type="button" class="btn btn-sm" id="btnPasteSyncCode">貼上設定碼</button>' +
+      (bak ? '<button type="button" class="btn btn-sm btn-danger" id="btnRestoreSyncBak">一鍵還原覆蓋前備份 (' + esc(bak.savedAt) + ')</button>' : '') +
+      (cfg.token ? '<button type="button" class="btn btn-sm btn-danger" id="btnClearSyncTok">清除本機金鑰</button>' : '') +
+    '</div>';
+  openSyncModal('丸股票・雲端同步設定', html, '儲存並立即同步', function(){
+    var next = loadSyncCfg();
+    next.deviceName = document.getElementById('mSyncDev').value.trim() || '未命名電腦';
+    next.gistId = document.getElementById('mSyncGist').value.trim();
+    next.token = document.getElementById('mSyncToken').value.trim();
+    saveSyncCfg(next);
+    closeSyncModal();
+    if(next.token && next.gistId) cloudSyncOneClick();
+    else toast('已儲存裝置名稱');
+  });
+  document.getElementById('btnCopySyncCode').addEventListener('click', function(){
+    var gid = document.getElementById('mSyncGist').value.trim();
+    var tok = document.getElementById('mSyncToken').value.trim();
+    if(!gid || !tok){ toast('請先填入 Gist ID 與 Token'); return; }
+    var code = btoa(JSON.stringify({ g: gid, t: tok }));
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(function(){ toast('已複製設定碼！到另一台電腦點「貼上設定碼」即可'); }).catch(function(){ prompt('請手動複製設定碼：', code); });
+    } else { prompt('請手動複製設定碼：', code); }
+  });
+  document.getElementById('btnPasteSyncCode').addEventListener('click', function(){
+    var code = prompt('請貼上從另一台電腦複製的設定碼：');
+    if(!code) return;
+    try{
+      var obj = JSON.parse(atob(code.trim()));
+      if(obj && obj.g && obj.t){
+        document.getElementById('mSyncGist').value = obj.g;
+        document.getElementById('mSyncToken').value = obj.t;
+        toast('已自動帶入 Gist ID 與 Token！請按「儲存並立即同步」');
+      } else toast('設定碼內容不正確');
+    }catch(e){ toast('設定碼格式錯誤'); }
+  });
+  var rb = document.getElementById('btnRestoreSyncBak');
+  if(rb) rb.addEventListener('click', restoreSyncBackup);
+  var cb = document.getElementById('btnClearSyncTok');
+  if(cb) cb.addEventListener('click', function(){
+    if(!confirm('確定要清除此電腦儲存的 GitHub 同步金鑰？（不會刪除雲端資料）')) return;
+    var next = loadSyncCfg();
+    next.token = '';
+    saveSyncCfg(next);
+    closeSyncModal();
+    toast('已清除本機同步金鑰');
+  });
+}
+
 // === Top bar buttons ===
 document.querySelectorAll('.tab-btn[data-tab]').forEach(function(b){
   b.addEventListener('click', function(){ uiState.tab = b.getAttribute('data-tab'); renderAll(); });
@@ -1751,6 +2126,12 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach(function(b){
 document.getElementById('btnBindXlsx').addEventListener('click', bindLocalExcel);
 document.getElementById('btnImportXlsx').addEventListener('click', function(){ document.getElementById('inpXlsxFile').click(); });
 document.getElementById('btnExportXlsx').addEventListener('click', exportExcelDownload);
+document.getElementById('btnCloudSync').addEventListener('click', cloudSyncOneClick);
+document.getElementById('btnCloudCfg').addEventListener('click', function(){ openSyncCfgModal(''); });
+document.getElementById('btnCloseSyncModal').addEventListener('click', closeSyncModal);
+document.getElementById('btnCancelSyncModal').addEventListener('click', closeSyncModal);
+document.getElementById('btnSaveSyncModal').addEventListener('click', function(){ if(syncModalSaveFn) syncModalSaveFn(); });
+document.getElementById('syncModal').addEventListener('click', function(e){ if(e.target === document.getElementById('syncModal')) closeSyncModal(); });
 document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
 document.getElementById('btnExportHtml').addEventListener('click', exportAuditHtml);
 document.getElementById('btnImportJson').addEventListener('click', function(){ document.getElementById('inpJsonFile').click(); });
@@ -1766,7 +2147,7 @@ document.getElementById('heroAddBtn').addEventListener('click', function(){ open
   var g = hr < 5 ? '夜深了' : hr < 11 ? '早安' : hr < 14 ? '午安' : hr < 18 ? '下午好' : '晚安';
   var el = document.getElementById('heroGreet'); if(el) el.textContent = g;
   var vb = document.getElementById('appVerBadge'); if(vb) vb.textContent = APP_VERSION;
-  var af = document.getElementById('appFooter'); if(af) af.textContent = '丸股票 ' + APP_VERSION + '｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。';
+  var af = document.getElementById('appFooter'); if(af) af.textContent = '丸股票 ' + APP_VERSION + '｜支援雙桌機私密雲端一鍵同步（防舊蓋新）';
 })();
 
 document.getElementById('inpXlsxFile').addEventListener('change', function(e){
