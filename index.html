@@ -77,12 +77,6 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
   .banner-visual{width:100%;max-width:420px;margin:0 auto;}
   .banner-img{max-height:190px;}
 }
-@media print{
-  .hero-btns{display:none!important;}
-  .banner-box{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 0 6px!important;}
-  .banner-visual{width:300px;max-width:52%;}
-  .banner-img{max-height:150px;border:0!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
-}
 .brand-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);}
 .brand-left{display:flex;align-items:center;gap:10px;min-width:0;}
 .brand-ico{width:38px;height:38px;border-radius:10px;background:var(--red);color:#fffdf8;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 38px;box-shadow:0 2px 6px rgba(184,50,39,.25);}
@@ -224,12 +218,30 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .print-acc-table th{background:#f7f2e9;color:#4f4335;font-weight:800;font-size:10.5px;position:static;}
 .print-acc-table th:first-child,.print-acc-table td:first-child{text-align:left;}
 .print-acc-table tr:last-child td{border-bottom:0;}
+@page{size:A4 portrait;margin:10mm;}
 @media print{
   body{background:#fff;padding:0;}
-  .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide{display:none!important;}
+  .wrap{display:block!important;gap:0!important;max-width:none!important;}
+  .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide,.hero-btns{display:none!important;}
   .print-only{display:block!important;}
-  .banner-box,.card,.kpi{box-shadow:none;break-inside:avoid;}
-  .banner-img{max-height:125px;}
+  .banner-box{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:0 0 5px!important;margin-bottom:6px!important;border:0!important;border-bottom:1.5px solid #dfd6c6!important;background:transparent!important;box-shadow:none!important;break-inside:avoid;}
+  .hero-left{padding:0!important;gap:2px!important;max-width:none!important;}
+  .hero-h1{font-size:20px!important;line-height:1.1!important;}
+  .hero-h1 .brand-ico{width:24px!important;height:24px!important;font-size:14px!important;flex:0 0 24px!important;border-radius:6px!important;}
+  .hero-greet,.hero-meta,.hero-dotline{font-size:10.5px!important;line-height:1.25!important;}
+  .banner-visual{width:130px!important;max-width:130px!important;margin:0 0 0 auto!important;flex:0 0 130px!important;}
+  .banner-img{max-height:66px!important;width:auto!important;border:0!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .kpi{box-shadow:none;break-inside:avoid;}
+  .card,.print-acc-card{box-shadow:none;break-inside:auto!important;page-break-inside:auto!important;}
+  .print-acc-grid{display:block!important;}
+  .print-acc-card{margin-bottom:6px!important;padding:5px 7px!important;border-radius:6px!important;}
+  .print-acc-head{break-after:avoid!important;page-break-after:avoid!important;padding-bottom:3px!important;margin-bottom:3px!important;}
+  .print-acc-name{font-size:12px!important;}
+  .print-acc-meta{font-size:9.5px!important;}
+  .print-acc-table{font-size:10px!important;line-height:1.28!important;}
+  .print-acc-table th,.print-acc-table td{padding:2px 4px!important;}
+  .print-acc-table thead{display:table-header-group;}
+  .print-acc-table tr{break-inside:avoid;page-break-inside:avoid;}
   .brand-ico,tbody tr.pinned{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
   tbody tr.pinned{background:#9e3720!important;}
 }
@@ -569,9 +581,7 @@ function computeAccountStats(accName){
   var cashSum = 0;
 
   acc.cashflows.forEach(function(cf){ cashSum += num(cf.amount); });
-  var origFund = hasNum(acc.origFund) && num(acc.origFund) !== 0 ? num(acc.origFund) : cashSum;
-  // Note: for 主帳戶「愷嫻」 origFund is 歷年股利 or explicit row B2; keep origFund separate if explicitly imported from dashboard
-  if(acc.origFundFromDash) origFund = num(acc.origFund);
+  var origFund = acc.cashflows.length ? cashSum : (hasNum(acc.origFund) ? num(acc.origFund) : 0);
 
   acc.trades.forEach(function(t){
     var isSold = hasNum(t.sellPrice) && num(t.sellPrice) > 0;
@@ -606,12 +616,18 @@ function computeAccountStats(accName){
   });
 
   var soldRows = Object.keys(soldMap).sort().map(function(st){ return soldMap[st]; });
-  var remainCash = origFund + sumSellSettle + sumBuySettle; // sumBuySettle is negative
+  var rawNetCash = origFund + sumSellSettle + sumBuySettle; // sumBuySettle is negative
+  var isMain = (accName === '愷嫻');
+  var remainCash = isMain ? 0 : rawNetCash;
+  var selfNetInvest = isMain ? Math.max(0, -rawNetCash) : 0;
 
   return {
     name: accName,
     origFund: origFund,
     cashSum: cashSum,
+    isMain: isMain,
+    rawNetCash: rawNetCash,
+    selfNetInvest: selfNetInvest,
     remainCash: remainCash,
     unsoldLots: unsoldLotsTotal,
     unsoldCostNeg: unsoldCostNegTotal,
@@ -707,7 +723,7 @@ function parseWorkbook(wb){
     for(var r = 1; r <= 12; r++){
       var row = dAoA[r];
       if(!row) continue;
-      var an = String(row[0] || '').trim();
+      var an = String(row[0] || '').trim().replace(/\s*\(主帳戶\)$/, '');
       if(ACCOUNTS.indexOf(an) >= 0 && hasNum(row[1])){
         dashOrig[an] = num(row[1]);
       }
@@ -739,7 +755,7 @@ function parseWorkbook(wb){
         var ss = sp !== null ? (hasNum(row[9]) ? num(row[9]) : Math.round(sp * lots * 1000 - sf - tx)) : 0;
         var pnl = sp !== null ? (hasNum(row[10]) ? num(row[10]) : (ss + bs)) : 0;
         if(lots > 0 || bp > 0 || sp !== null){
-          acc.trades.push({ id: uid(), stock: stName, buyPrice: bp, sellPrice: sp, lots: lots, buyFee: bf, sellFee: sf, tax: tx, buySettle: Math.round(bs), buyDate: bd, sellSettle: Math.round(ss), pnl: Math.round(pnl) });
+          acc.trades.push({ id: uid(), stock: stName, buyPrice: bp, sellPrice: sp, lots: lots, buyFee: bf, sellFee: sf, tax: tx, buySettle: round4(bs), buyDate: bd, sellSettle: round4(ss), pnl: round4(pnl) });
         }
       }
       // M-S Target prices (Q = col index 16)
@@ -900,6 +916,7 @@ function buildWorkbook(){
 }
 function round2(v){ return Math.round(num(v) * 100) / 100; }
 function round3(v){ return Math.round(num(v) * 1000) / 1000; }
+function round4(v){ return Math.round(num(v) * 10000) / 10000; }
 
 // === Dividend Calculation ===
 function computeDividendRows(stock, totalCash, totalStock, overrides){
@@ -1095,7 +1112,7 @@ function renderDashboard(){
     '<div class="kpi-grid print-hide">' +
       '<div class="kpi"><div class="kpi-lbl">未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(scUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(scUnsoldLots, 3) + ' 張｜' + scopeLabel + '</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(scRealizedPnl) + '">' + (scRealizedPnl>0?'+':'') + fmtInt(scRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(scSoldLots, 3) + ' 張</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl">' + (inc?'帳戶可用剩餘資金（含愷嫻）':'代管剩餘資金') + '</div><div class="kpi-val">' + fmtInt(scRemainCash) + '</div><div class="kpi-sub">' + (inc?'9 戶可用加總':'8 戶代管可用加總') + '（原餘＋賣出－買進）</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">' + (inc?'代管剩餘資金（8 戶）':'代管剩餘資金') + '</div><div class="kpi-val">' + fmtInt(stats.managedRemainCash) + '</div><div class="kpi-sub">' + (inc?('愷嫻自備淨投入 ' + fmtInt(stats.accStats['愷嫻'].selfNetInvest) + '｜8 代管戶可用加總'):'8 戶代管可用加總（原餘＋賣出－買進）') + '</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">未賣預估總市值（扣稅費後）</div><div class="kpi-val">' + estTxt + '</div><div class="kpi-sub">' + estSub + '</div></div>' +
     '</div>';
 
@@ -1105,7 +1122,7 @@ function renderDashboard(){
       var excl = !inc && n === '愷嫻';
       return '<button type="button" class="acc-pill' + (excl?' excluded':'') + '" data-jump-acc="' + esc(n) + '">' +
         '<div class="ap-name"><span>' + esc(n) + (excl?' <small>(未計入)</small>':'') + '</span><span class="ap-lots">' + fmtNum(s.unsoldLots, 3) + '張</span></div>' +
-        '<div class="ap-sub">可用：' + fmtInt(s.remainCash) + '</div>' +
+        '<div class="ap-sub">' + (s.isMain ? ('自備淨投入：' + fmtInt(s.selfNetInvest)) : ('可用：' + fmtInt(s.remainCash))) + '</div>' +
         '<div class="ap-pnl ' + pnlCls(s.realizedPnl) + '">已實現：' + (s.realizedPnl>0?'+':'') + fmtInt(s.realizedPnl) + '</div>' +
       '</button>';
     }).join('') + '</div></div>';
@@ -1151,7 +1168,7 @@ function renderDashboard(){
       ? '<tr style="background:#f7f2e9;font-weight:800"><td colspan="3" style="text-align:right">合計</td><td>' + fmtNum(s.unsoldLots,3) + '</td><td>—</td><td>' + fmtInt(s.unsoldCostNeg) + '</td></tr>'
       : '';
     return '<div class="print-acc-card">' +
-      '<div class="print-acc-head"><span class="print-acc-name">' + esc(n) + '</span><span class="print-acc-meta">可用資金 ' + fmtInt(s.remainCash) + '｜未賣庫存 ' + fmtNum(s.unsoldLots,3) + ' 張｜總投入 ' + fmtInt(Math.abs(s.unsoldCostNeg)) + '</span></div>' +
+      '<div class="print-acc-head"><span class="print-acc-name">' + esc(n) + '</span><span class="print-acc-meta">' + (s.isMain ? ('自備淨投入 ' + fmtInt(s.selfNetInvest) + '（代管剩餘 ' + fmtInt(stats.managedRemainCash) + '）') : ('可用資金 ' + fmtInt(s.remainCash))) + '｜未賣庫存 ' + fmtNum(s.unsoldLots,3) + ' 張｜總投入 ' + fmtInt(Math.abs(s.unsoldCostNeg)) + '</span></div>' +
       '<table class="print-acc-table"><thead><tr><th>股票</th><th>買進日</th><th>買進價位</th><th>張數</th><th>買進手續費</th><th>買進交割金額</th></tr></thead><tbody>' + tRows + footRow + '</tbody></table>' +
     '</div>';
   }).join('');
@@ -1173,13 +1190,13 @@ function renderAccountsView(){
     var s = stats.accStats[n];
     return '<button type="button" class="acc-pill ' + (n===name?'active':'') + '" data-sel-acc="' + esc(n) + '">' +
       '<div class="ap-name"><span>' + esc(n) + '</span><span class="ap-lots">' + fmtNum(s.unsoldLots,3) + '張</span></div>' +
-      '<div class="ap-sub">可用：' + fmtInt(s.remainCash) + '</div>' +
+      '<div class="ap-sub">' + (s.isMain ? ('自備淨投入：' + fmtInt(s.selfNetInvest)) : ('可用：' + fmtInt(s.remainCash))) + '</div>' +
     '</button>';
   }).join('') + '</div>';
 
   var kpis = '<div class="kpi-grid">' +
-    '<div class="kpi"><div class="kpi-lbl">' + (name==='愷嫻'?'歷年股利／原餘金額':'原餘金額') + '</div><div class="kpi-val">' + fmtInt(st.origFund) + '</div></div>' +
-    '<div class="kpi"><div class="kpi-lbl">目前剩餘可用資金</div><div class="kpi-val ' + pnlCls(st.remainCash) + '">' + fmtInt(st.remainCash) + '</div><div class="kpi-sub">原餘＋賣出交割－買進交割</div></div>' +
+    '<div class="kpi"><div class="kpi-lbl">' + (st.isMain?'歷年股利／原餘金額':'原餘金額') + '</div><div class="kpi-val">' + fmtInt(st.origFund) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-lbl">' + (st.isMain?'自備淨投入（未計自備本金）':'目前剩餘可用資金') + '</div><div class="kpi-val ' + (st.isMain?'':pnlCls(st.remainCash)) + '">' + fmtInt(st.isMain?st.selfNetInvest:st.remainCash) + '</div><div class="kpi-sub">' + (st.isMain?'累計買進－賣出－歷年股利':'原餘＋賣出交割－買進交割') + '</div></div>' +
     '<div class="kpi"><div class="kpi-lbl">未賣庫存（成本）</div><div class="kpi-val">' + fmtNum(st.unsoldLots,3) + ' 張</div><div class="kpi-sub">投入 ' + fmtInt(Math.abs(st.unsoldCostNeg)) + '</div></div>' +
     '<div class="kpi"><div class="kpi-lbl">已實現損益</div><div class="kpi-val ' + pnlCls(st.realizedPnl) + '">' + (st.realizedPnl>0?'+':'') + fmtInt(st.realizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(st.soldLots,3) + ' 張</div></div>' +
   '</div>';
@@ -1208,7 +1225,7 @@ function renderAccountsView(){
     '</div>';
   } else if(name === '愷嫻'){
     spHtml = '<div class="special-grid"><div class="sp-card"><div class="lbl">代管剩餘總額（8 戶・不含愷嫻）</div><div class="val">' + fmtInt(stats.managedRemainCash) + '</div></div>' +
-      '<div class="sp-card"><div class="lbl">愷嫻本戶可用餘額</div><div class="val">' + fmtInt(st.remainCash) + '</div></div></div>';
+      '<div class="sp-card"><div class="lbl">自備淨投入（未計自備本金）</div><div class="val">' + fmtInt(st.selfNetInvest) + '</div></div></div>';
   }
 
   // 1. Unsold table
