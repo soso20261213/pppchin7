@@ -1,6 +1,6 @@
 {
-  "name": "丸家現股",
-  "short_name": "丸家現股",
+  "name": "丸股票",
+  "short_name": "丸股票",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
