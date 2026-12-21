@@ -336,7 +336,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true">股</span><span>丸股票</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true">股</span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v27</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -373,7 +373,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 
   <main id="appMain"></main>
 
-  <footer class="footer">丸股票 v1.0｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。</footer>
+  <footer class="footer" id="appFooter">丸股票 v27｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。</footer>
 </div>
 
 <!-- 交易新增／編輯彈窗 -->
@@ -429,6 +429,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
+var APP_VERSION = 'v27';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -456,7 +457,7 @@ function emptyData(){
     };
   });
   return {
-    version: 'v1.0',
+    version: APP_VERSION,
     hasData: false,
     updatedAt: '',
     accounts: accs,
@@ -1211,7 +1212,7 @@ function exportAuditHtml(){
     '<div class="print-bar no-print"><button class="pbtn" onclick="window.print()">列印／PDF</button></div>\n' +
     '<header class="head">\n' +
       '<h1><span class="ico">股</span>丸股票・核對報表</h1>\n' +
-      '<div class="meta"><span>匯出時間：' + esc(stamp) + '</span><span>統計範圍：<b>' + esc(scopeLabel) + '</b></span></div>\n' +
+      '<div class="meta"><span>匯出時間：' + esc(stamp) + '</span><span>程式版本：<b>' + esc(APP_VERSION) + '</b></span><span>統計範圍：<b>' + esc(scopeLabel) + '</b></span></div>\n' +
       '<div class="kpis">\n' +
         '<div class="kpi"><div class="k">未賣總張數</div><div class="v">' + fmtNum(scUnsoldLots, 3) + ' 張</div><div class="s">' + esc(scopeLabel) + '</div></div>\n' +
         '<div class="kpi"><div class="k">未賣總成本</div><div class="v">' + fmtInt(Math.abs(scUnsoldCostNeg)) + '</div><div class="s">已賣出 ' + fmtNum(scSoldLots, 3) + ' 張</div></div>\n' +
@@ -1764,6 +1765,8 @@ document.getElementById('heroAddBtn').addEventListener('click', function(){ open
   var hr = new Date().getHours();
   var g = hr < 5 ? '夜深了' : hr < 11 ? '早安' : hr < 14 ? '午安' : hr < 18 ? '下午好' : '晚安';
   var el = document.getElementById('heroGreet'); if(el) el.textContent = g;
+  var vb = document.getElementById('appVerBadge'); if(vb) vb.textContent = APP_VERSION;
+  var af = document.getElementById('appFooter'); if(af) af.textContent = '丸股票 ' + APP_VERSION + '｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。';
 })();
 
 document.getElementById('inpXlsxFile').addEventListener('change', function(e){
