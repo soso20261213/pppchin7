@@ -1,4 +1,4 @@
-const CACHE = 'pppchin7-wanjia-stock-v24';
+const CACHE = 'pppchin7-wanjia-stock-v25';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/hero-dogs.png?v=20', './vendor/xlsx.full.min.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
