@@ -212,7 +212,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .scope-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ece4d4;color:#544738;margin-left:6px;}
 .acc-pill.excluded{opacity:.58;border-style:dashed;}
 .print-only{display:none;}
-.print-acc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.print-acc-grid{display:grid;grid-template-columns:1fr;gap:10px;}
 .print-acc-card{border:1px solid #cbbca3;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;page-break-inside:avoid;}
 .print-acc-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #dfd6c6;padding-bottom:4px;margin-bottom:5px;gap:6px;}
 .print-acc-name{font-size:13.5px;font-weight:900;color:#231e1a;}
@@ -1144,17 +1144,33 @@ function renderDashboard(){
     '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
 
   var printCards = scopeAccs.map(function(n){
+    var acc = DATA.accounts[n];
     var s = stats.accStats[n];
-    var uRows = s.unsoldRows.length ? s.unsoldRows.map(function(u){
-      return '<tr><td><b>' + esc(u.stock) + '</b></td><td>' + fmtNum(u.lots, 3) + '</td><td>' + fmtNum(u.avgPrice, 2) + '</td><td>' + fmtInt(Math.abs(u.costNeg)) + '</td></tr>';
-    }).join('') : '<tr><td colspan="4" style="text-align:center;color:#7a6f5f;padding:6px">目前無未賣庫存</td></tr>';
+    var openTrades = acc.trades.filter(function(t){ return !(hasNum(t.sellPrice) && num(t.sellPrice) > 0); })
+      .sort(function(a,b){
+        if(a.stock !== b.stock) return String(a.stock||'').localeCompare(String(b.stock||''), 'zh-Hant');
+        return String(a.buyDate||'').localeCompare(String(b.buyDate||''));
+      });
+    var tRows = openTrades.length ? openTrades.map(function(t){
+      var bs = hasNum(t.buySettle) ? num(t.buySettle) : -Math.round(num(t.buyPrice)*num(t.lots)*1000 + num(t.buyFee));
+      if(bs > 0) bs = -bs;
+      return '<tr><td><b>' + esc(t.stock) + '</b></td>' +
+        '<td>' + esc(t.buyDate||'—') + '</td>' +
+        '<td>' + fmtNum(t.buyPrice, 2) + '</td>' +
+        '<td>' + fmtNum(t.lots, 3) + '</td>' +
+        '<td>' + fmtInt(t.buyFee) + '</td>' +
+        '<td>' + fmtInt(bs) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:#7a6f5f;padding:6px">目前無未賣交易明細</td></tr>';
+    var footRow = openTrades.length
+      ? '<tr style="background:#f7f2e9;font-weight:800"><td colspan="3" style="text-align:right">合計</td><td>' + fmtNum(s.unsoldLots,3) + '</td><td>—</td><td>' + fmtInt(s.unsoldCostNeg) + '</td></tr>'
+      : '';
     return '<div class="print-acc-card">' +
-      '<div class="print-acc-head"><span class="print-acc-name">' + esc(n) + '</span><span class="print-acc-meta">可用 ' + fmtInt(s.remainCash) + '｜庫存 ' + fmtNum(s.unsoldLots,3) + ' 張｜成本 ' + fmtInt(Math.abs(s.unsoldCostNeg)) + '</span></div>' +
-      '<table class="print-acc-table"><thead><tr><th>股票</th><th>剩餘張數</th><th>購買平均價</th><th>投入成本</th></tr></thead><tbody>' + uRows + '</tbody></table>' +
+      '<div class="print-acc-head"><span class="print-acc-name">' + esc(n) + '</span><span class="print-acc-meta">可用資金 ' + fmtInt(s.remainCash) + '｜未賣庫存 ' + fmtNum(s.unsoldLots,3) + ' 張｜總投入 ' + fmtInt(Math.abs(s.unsoldCostNeg)) + '</span></div>' +
+      '<table class="print-acc-table"><thead><tr><th>股票</th><th>買進日</th><th>買進價位</th><th>張數</th><th>買進手續費</th><th>買進交割金額</th></tr></thead><tbody>' + tRows + footRow + '</tbody></table>' +
     '</div>';
   }).join('');
   var printSection = '<section class="print-only">' +
-    '<h2 style="margin:6px 0 8px;font-size:14px;font-weight:900;color:#231e1a">' + (inc?'9 大帳戶':'8 大代管帳戶') + '・目前未賣股票明細（' + todayISO().replace(/-/g,'/') + '）</h2>' +
+    '<h2 style="margin:6px 0 8px;font-size:14px;font-weight:900;color:#231e1a">' + (inc?'9 大帳戶':'8 大代管帳戶') + '・未賣交易明細（' + todayISO().replace(/-/g,'/') + '）</h2>' +
     '<div class="print-acc-grid">' + printCards + '</div>' +
   '</section>';
 
