@@ -183,9 +183,13 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .banner-img{max-height:110px;}
   .tab-btn{padding:0 12px;font-size:12.5px;height:35px;}
 }
+.scope-toggle{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;user-select:none;}
+.scope-toggle input{width:15px;height:15px;margin:0;accent-color:var(--red);cursor:pointer;}
+.scope-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ece4d4;color:#544738;margin-left:6px;}
+.acc-pill.excluded{opacity:.58;border-style:dashed;}
 @media print{
   body{background:#fff;padding:0;}
-  .file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock{display:none!important;}
+  .file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle{display:none!important;}
   .card,.kpi{box-shadow:none;break-inside:avoid;}
   tbody tr.pinned{background:#9e3720!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
 }
@@ -295,6 +299,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <button type="button" class="btn" id="btnExportXlsx">匯出最新 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
       <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
+      <label class="scope-toggle" title="預設不含愷嫻，勾選後納入愷嫻本人統計"><input type="checkbox" id="chkIncludeKaixian" />含愷嫻</label>
+      <button type="button" class="btn btn-primary" id="btnPrint">列印／PDF</button>
       <input type="file" id="inpXlsxFile" accept=".xlsx,.xls" class="hidden" />
       <input type="file" id="inpJsonFile" accept=".json" class="hidden" />
     </div>
@@ -400,7 +406,8 @@ var uiState = {
   tab: 'dash',
   activeAccount: ACCOUNTS[0],
   editTradeCtx: null, // {account, idx}
-  taxRate: 0.003
+  taxRate: 0.003,
+  includeKaixian: false
 };
 
 function loadData(){
@@ -979,27 +986,70 @@ function renderEmptyState(){
 
 function renderDashboard(){
   var stats = computeAllStats();
-  var estTxt = stats.pricedCostNeg < 0 ? fmtInt(stats.totalEstProceeds) : '—';
-  var estSub = stats.pricedCostNeg < 0 ? ('預估損益 <b class="' + pnlCls(stats.totalEstPnl) + '">' + (stats.totalEstPnl>0?'+':'') + fmtInt(stats.totalEstPnl) + '</b>') : '於下方輸入想賣價自動估算';
+  var inc = !!uiState.includeKaixian;
+  var scopeAccs = inc ? ACCOUNTS : ACCOUNTS.filter(function(n){ return n !== '愷嫻'; });
+  var scopeLabel = inc ? '含愷嫻（全戶 9 戶）' : '不含愷嫻（8 戶代管）';
+  var scUnsoldCostNeg = 0, scRealizedPnl = 0, scRemainCash = 0, scUnsoldLots = 0, scSoldLots = 0;
+  var scEstProceeds = 0, scEstPnl = 0, scPricedCostNeg = 0;
+  var scMergedMap = {};
+  scopeAccs.forEach(function(n){
+    var s = stats.accStats[n];
+    scUnsoldCostNeg += s.unsoldCostNeg;
+    scRealizedPnl += s.realizedPnl;
+    scRemainCash += s.remainCash;
+    scUnsoldLots += s.unsoldLots;
+    scSoldLots += s.soldLots;
+    s.unsoldRows.forEach(function(r){
+      if(!scMergedMap[r.stock]) scMergedMap[r.stock] = { stock: r.stock, lots: 0, costNeg: 0, accounts: {} };
+      scMergedMap[r.stock].lots += r.lots;
+      scMergedMap[r.stock].costNeg += r.costNeg;
+      scMergedMap[r.stock].accounts[n] = (scMergedMap[r.stock].accounts[n] || 0) + r.lots;
+      if(r.targetPrice > 0){
+        scEstProceeds += r.estProceeds;
+        scEstPnl += r.estPnl;
+        scPricedCostNeg += r.costNeg;
+      }
+    });
+  });
+  var scCostAbs = Math.abs(scUnsoldCostNeg);
+  var scMergedRows = Object.keys(scMergedMap).map(function(st){
+    var m = scMergedMap[st];
+    var avgPrice = m.lots > 0 ? Math.abs(m.costNeg) / (m.lots * 1000) : 0;
+    var ratio = scCostAbs > 0 ? (Math.abs(m.costNeg) / scCostAbs) * 100 : 0;
+    var accNames = Object.keys(m.accounts);
+    var dist = accNames.map(function(an){ return an + ' ' + fmtNum(m.accounts[an], 3); }).join('、');
+    var tp = hasNum(DATA.targetPrices[st]) ? num(DATA.targetPrices[st]) : 0;
+    var estProceeds = tp > 0 ? Math.round(tp * m.lots * 1000 * SELL_NET_FACTOR) : 0;
+    var estPnl = tp > 0 ? (estProceeds + m.costNeg) : null;
+    var pinned = DATA.pinnedStocks.indexOf(st) >= 0;
+    return { stock: st, lots: m.lots, avgPrice: avgPrice, costNeg: m.costNeg, ratio: ratio, accCount: accNames.length, dist: dist, accounts: m.accounts, targetPrice: tp, estProceeds: estProceeds, estPnl: estPnl, pinned: pinned };
+  }).sort(function(a, b){
+    if(a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return Math.abs(b.costNeg) - Math.abs(a.costNeg);
+  });
+
+  var estTxt = scPricedCostNeg < 0 ? fmtInt(scEstProceeds) : '—';
+  var estSub = scPricedCostNeg < 0 ? ('預估損益 <b class="' + pnlCls(scEstPnl) + '">' + (scEstPnl>0?'+':'') + fmtInt(scEstPnl) + '</b>') : '於下方輸入想賣價自動估算';
   var kpis =
     '<div class="kpi-grid">' +
-      '<div class="kpi"><div class="kpi-lbl">全戶未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(stats.totalUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(stats.totalUnsoldLots, 3) + ' 張</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(stats.totalRealizedPnl) + '">' + (stats.totalRealizedPnl>0?'+':'') + fmtInt(stats.totalRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(stats.totalSoldLots, 3) + ' 張</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl">代管剩餘資金（不含愷嫻）</div><div class="kpi-val">' + fmtInt(stats.managedRemainCash) + '</div><div class="kpi-sub">8 戶代管可用加總（原餘＋賣出－買進）</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(scUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(scUnsoldLots, 3) + ' 張｜' + scopeLabel + '</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(scRealizedPnl) + '">' + (scRealizedPnl>0?'+':'') + fmtInt(scRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(scSoldLots, 3) + ' 張</div></div>' +
+      '<div class="kpi"><div class="kpi-lbl">' + (inc?'帳戶可用剩餘資金（含愷嫻）':'代管剩餘資金（不含愷嫻）') + '</div><div class="kpi-val">' + fmtInt(scRemainCash) + '</div><div class="kpi-sub">' + (inc?'9 戶可用加總':'8 戶代管可用加總') + '（原餘＋賣出－買進）</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">未賣預估總市值（扣稅費後）</div><div class="kpi-val">' + estTxt + '</div><div class="kpi-sub">' + estSub + '</div></div>' +
     '</div>';
 
-  var pills = '<div class="card"><div class="card-head"><h2 class="card-title">9 大帳戶快速切換</h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
+  var pills = '<div class="card"><div class="card-head"><h2 class="card-title">9 大帳戶快速切換<span class="scope-badge">統計範圍：' + scopeLabel + '</span></h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
     ACCOUNTS.map(function(n){
       var s = stats.accStats[n];
-      return '<button type="button" class="acc-pill" data-jump-acc="' + esc(n) + '">' +
-        '<div class="ap-name"><span>' + esc(n) + '</span><span class="ap-lots">' + fmtNum(s.unsoldLots, 3) + '張</span></div>' +
+      var excl = !inc && n === '愷嫻';
+      return '<button type="button" class="acc-pill' + (excl?' excluded':'') + '" data-jump-acc="' + esc(n) + '">' +
+        '<div class="ap-name"><span>' + esc(n) + (excl?' <small>(未計入)</small>':'') + '</span><span class="ap-lots">' + fmtNum(s.unsoldLots, 3) + '張</span></div>' +
         '<div class="ap-sub">可用：' + fmtInt(s.remainCash) + '</div>' +
         '<div class="ap-pnl ' + pnlCls(s.realizedPnl) + '">已實現：' + (s.realizedPnl>0?'+':'') + fmtInt(s.realizedPnl) + '</div>' +
       '</button>';
     }).join('') + '</div></div>';
 
-  var rowsHtml = stats.mergedRows.length ? stats.mergedRows.map(function(r){
+  var rowsHtml = scMergedRows.length ? scMergedRows.map(function(r){
     return '<tr class="' + (r.pinned?'pinned':'') + '">' +
       '<td class="left"><button type="button" class="star-btn ' + (r.pinned?'on':'') + '" data-pin-stock="' + esc(r.stock) + '" aria-label="關注">' + (r.pinned?'★':'☆') + '</button><b>' + esc(r.stock) + '</b></td>' +
       '<td>' + fmtNum(r.lots, 3) + '</td>' +
@@ -1013,7 +1063,7 @@ function renderDashboard(){
     '</tr>';
   }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">目前尚無未賣出股票，點右上「＋登錄新交易」開始新增。</td></tr>';
 
-  var mergedCard = '<div class="card"><div class="card-head"><h2 class="card-title">全戶未賣出股票合併統計</h2><span class="sub-muted">點 ☆ 置頂關注（深磚紅反色）；輸入現價／想賣價即同步重算預估價金（× 0.995575）</span></div>' +
+  var mergedCard = '<div class="card"><div class="card-head"><h2 class="card-title">未賣出股票合併統計<span class="scope-badge">' + scopeLabel + '</span></h2><span class="sub-muted">點 ☆ 置頂關注（深磚紅反色）；輸入現價／想賣價即同步重算預估價金（× 0.995575）</span></div>' +
     '<div class="table-wrap"><table><thead><tr>' +
       '<th class="left">股票名稱</th><th>總張數</th><th>平均單價</th><th>總成本</th><th>成本佔比</th><th>現價／想賣價</th><th>預估賣出價金</th><th>未實現損益</th><th class="left">持有帳戶分佈</th>' +
     '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
@@ -1325,6 +1375,11 @@ document.getElementById('btnImportXlsx').addEventListener('click', function(){ d
 document.getElementById('btnExportXlsx').addEventListener('click', exportExcelDownload);
 document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
 document.getElementById('btnImportJson').addEventListener('click', function(){ document.getElementById('inpJsonFile').click(); });
+document.getElementById('chkIncludeKaixian').addEventListener('change', function(e){
+  uiState.includeKaixian = !!e.target.checked;
+  renderAll();
+});
+document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
 
 document.getElementById('inpXlsxFile').addEventListener('change', function(e){
   var file = e.target.files[0]; if(!file) return;
