@@ -375,8 +375,6 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <button type="button" class="btn btn-primary" id="btnBindXlsx" title="唯讀讀取本機 Excel，絕不會覆蓋原檔">開啟本機 Excel（唯讀）</button>
       <button type="button" class="btn" id="btnImportXlsx" title="唯讀匯入 Excel (.xlsx)">匯入 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportXlsx" title="另存為純數值報表新檔，不會覆蓋您的原始公式 Excel">匯出最新 Excel (.xlsx)</button>
-      <button type="button" class="btn btn-sync" id="btnCloudSync" title="與另一台電腦一鍵同步（自動防舊蓋新）">☁ 一鍵同步</button>
-      <button type="button" class="btn btn-sm" id="btnCloudCfg" title="設定雲端同步金鑰或還原覆蓋前備份">同步設定</button>
       <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
       <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
       <button type="button" class="btn" id="btnExportHtml">匯出核對網頁 (.html)</button>
@@ -463,11 +461,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v28';
-var SYNC_CFG_KEY = 'pppchin7-sync-cfg-v1';
-var SYNC_BAK_KEY = 'pppchin7-sync-backup-v1';
-var SYNC_FILE_NAME = 'pppchin7-data.json';
-var DEFAULT_GIST_ID = '6e0b5bb45b80c433d40cc5817d72a704';
+var APP_VERSION = 'v29';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -2105,12 +2099,6 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach(function(b){
 document.getElementById('btnBindXlsx').addEventListener('click', bindLocalExcel);
 document.getElementById('btnImportXlsx').addEventListener('click', function(){ document.getElementById('inpXlsxFile').click(); });
 document.getElementById('btnExportXlsx').addEventListener('click', exportExcelDownload);
-document.getElementById('btnCloudSync').addEventListener('click', cloudSyncOneClick);
-document.getElementById('btnCloudCfg').addEventListener('click', function(){ openSyncCfgModal(''); });
-document.getElementById('btnCloseSyncModal').addEventListener('click', closeSyncModal);
-document.getElementById('btnCancelSyncModal').addEventListener('click', closeSyncModal);
-document.getElementById('btnSaveSyncModal').addEventListener('click', function(){ if(syncModalSaveFn) syncModalSaveFn(); });
-document.getElementById('syncModal').addEventListener('click', function(e){ if(e.target === document.getElementById('syncModal')) closeSyncModal(); });
 document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
 document.getElementById('btnExportHtml').addEventListener('click', exportAuditHtml);
 document.getElementById('btnImportJson').addEventListener('click', function(){ document.getElementById('inpJsonFile').click(); });
@@ -2126,7 +2114,7 @@ document.getElementById('heroAddBtn').addEventListener('click', function(){ open
   var g = hr < 5 ? '夜深了' : hr < 11 ? '早安' : hr < 14 ? '午安' : hr < 18 ? '下午好' : '晚安';
   var el = document.getElementById('heroGreet'); if(el) el.textContent = g;
   var vb = document.getElementById('appVerBadge'); if(vb) vb.textContent = APP_VERSION;
-  var af = document.getElementById('appFooter'); if(af) af.textContent = '丸股票 ' + APP_VERSION + '｜支援雙桌機私密雲端一鍵同步（防舊蓋新）';
+  var af = document.getElementById('appFooter'); if(af) af.textContent = '丸股票 ' + APP_VERSION + '｜純本機離線運作，可搭配 Excel／JSON 自行上傳雲端。';
 })();
 
 document.getElementById('inpXlsxFile').addEventListener('change', function(e){
