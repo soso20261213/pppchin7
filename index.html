@@ -56,7 +56,7 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
 
 /* Banner & Top Bar */
 .banner-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid #f0dfd0;background:radial-gradient(circle at 82% 72%, #ffd4b3 0%, #ffe6d1 36%, #fff4ea 68%, #fffaf5 100%);box-shadow:0 4px 18px rgba(120,76,44,.08);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:24px 28px 0;min-height:208px;}
-.banner-chart{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.62;}
+.banner-chart{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:1;}
 .hero-left{position:relative;z-index:2;padding-bottom:22px;max-width:580px;display:flex;flex-direction:column;gap:8px;text-align:left;}
 .hero-greet{font-size:13px;color:#7a6757;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .hero-dotline{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#b83227;}
@@ -319,23 +319,74 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 
 <div class="wrap">
   <div class="banner-box">
-    <svg class="banner-chart" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="banner-chart" viewBox="0 0 1200 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
       <defs>
-        <linearGradient id="upArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#c93b2e" stop-opacity="0.16"/>
-          <stop offset="100%" stop-color="#c93b2e" stop-opacity="0"/>
+        <linearGradient id="coinGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe885"/>
+          <stop offset="55%" stop-color="#f2bd33"/>
+          <stop offset="100%" stop-color="#c98b12"/>
+        </linearGradient>
+        <linearGradient id="billGreen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a8d5a2"/>
+          <stop offset="100%" stop-color="#6fa86b"/>
         </linearGradient>
       </defs>
-      <g stroke="#e6d7c4" stroke-width="1" stroke-dasharray="4 6" opacity="0.55">
-        <line x1="0" y1="55" x2="1200" y2="55"/>
-        <line x1="0" y1="110" x2="1200" y2="110"/>
-        <line x1="0" y1="165" x2="1200" y2="165"/>
+      <!-- Subtle soft money pile behind & beside the dogs (right corner only, clean warm bg everywhere else) -->
+      <g opacity="0.95">
+        <!-- Banknote stacks -->
+        <g transform="translate(765,180) rotate(-8)">
+          <rect x="0" y="10" width="70" height="24" rx="4" fill="#598c56"/>
+          <rect x="0" y="0" width="70" height="24" rx="4" fill="url(#billGreen)" stroke="#4c7a49" stroke-width="1"/>
+          <rect x="28" y="0" width="14" height="34" fill="#f5e6c4" opacity="0.9"/>
+        </g>
+        <g transform="translate(1095,182) rotate(7)">
+          <rect x="0" y="10" width="70" height="24" rx="4" fill="#598c56"/>
+          <rect x="0" y="0" width="70" height="24" rx="4" fill="url(#billGreen)" stroke="#4c7a49" stroke-width="1"/>
+          <rect x="28" y="0" width="14" height="34" fill="#f5e6c4" opacity="0.9"/>
+        </g>
+        <!-- Red lucky envelopes -->
+        <g transform="translate(742,162) rotate(-18)">
+          <rect width="28" height="40" rx="3" fill="#c9362b" stroke="#962018" stroke-width="1"/>
+          <path d="M0,10 Q14,20 28,10" fill="none" stroke="#f6cf67" stroke-width="1.5"/>
+          <circle cx="14" cy="18" r="3.5" fill="#f6cf67"/>
+        </g>
+        <g transform="translate(1150,158) rotate(14)">
+          <rect width="28" height="40" rx="3" fill="#c9362b" stroke="#962018" stroke-width="1"/>
+          <path d="M0,10 Q14,20 28,10" fill="none" stroke="#f6cf67" stroke-width="1.5"/>
+          <circle cx="14" cy="18" r="3.5" fill="#f6cf67"/>
+        </g>
+        <!-- Stacked gold coins left of dogs -->
+        <g stroke="#b87e0e" stroke-width="0.9">
+          <ellipse cx="760" cy="212" rx="16" ry="5.5" fill="#c98b12"/><ellipse cx="760" cy="206" rx="16" ry="5.5" fill="url(#coinGold)"/>
+          <ellipse cx="760" cy="200" rx="16" ry="5.5" fill="url(#coinGold)"/><ellipse cx="760" cy="194" rx="16" ry="5.5" fill="url(#coinGold)"/>
+          <ellipse cx="792" cy="213" rx="15" ry="5" fill="#c98b12"/><ellipse cx="792" cy="207" rx="15" ry="5" fill="url(#coinGold)"/>
+          <ellipse cx="792" cy="201" rx="15" ry="5" fill="url(#coinGold)"/>
+          <ellipse cx="826" cy="214" rx="14" ry="4.8" fill="#c98b12"/><ellipse cx="826" cy="209" rx="14" ry="4.8" fill="url(#coinGold)"/>
+        </g>
+        <!-- Stacked gold coins right of dogs -->
+        <g stroke="#b87e0e" stroke-width="0.9">
+          <ellipse cx="1138" cy="212" rx="16" ry="5.5" fill="#c98b12"/><ellipse cx="1138" cy="206" rx="16" ry="5.5" fill="url(#coinGold)"/>
+          <ellipse cx="1138" cy="200" rx="16" ry="5.5" fill="url(#coinGold)"/><ellipse cx="1138" cy="194" rx="16" ry="5.5" fill="url(#coinGold)"/>
+          <ellipse cx="1104" cy="214" rx="15" ry="5" fill="#c98b12"/><ellipse cx="1104" cy="208" rx="15" ry="5" fill="url(#coinGold)"/>
+          <ellipse cx="1172" cy="214" rx="14" ry="4.8" fill="#c98b12"/><ellipse cx="1172" cy="209" rx="14" ry="4.8" fill="url(#coinGold)"/>
+        </g>
+        <!-- Small golden ingot left & right -->
+        <g transform="translate(720,198)">
+          <path d="M0,10 Q18,22 36,10 L30,4 Q18,12 6,4 Z" fill="url(#coinGold)" stroke="#b87e0e" stroke-width="0.9"/>
+          <ellipse cx="18" cy="5" rx="9" ry="4.5" fill="#ffe680" stroke="#b87e0e" stroke-width="0.8"/>
+        </g>
+        <g transform="translate(1152,198)">
+          <path d="M0,10 Q18,22 36,10 L30,4 Q18,12 6,4 Z" fill="url(#coinGold)" stroke="#b87e0e" stroke-width="0.9"/>
+          <ellipse cx="18" cy="5" rx="9" ry="4.5" fill="#ffe680" stroke="#b87e0e" stroke-width="0.8"/>
+        </g>
+        <!-- Gentle golden sparkles -->
+        <g fill="#f5b82e" opacity="0.75">
+          <path d="M778,120 L781,128 L789,131 L781,134 L778,142 L775,134 L767,131 L775,128 Z"/>
+          <path d="M1145,112 L1147,118 L1153,120 L1147,122 L1145,128 L1143,122 L1137,120 L1143,118 Z"/>
+          <path d="M848,36 L850,41 L855,43 L850,45 L848,50 L846,45 L841,43 L846,41 Z"/>
+          <path d="M1065,28 L1067,33 L1072,35 L1067,37 L1065,42 L1063,37 L1058,35 L1063,33 Z"/>
+        </g>
       </g>
-      <path d="M0,196 C140,182 260,166 380,148 C500,130 620,116 740,94 C860,72 990,52 1152,22 L1152,220 L0,220 Z" fill="url(#upArea)"/>
-      <line x1="30" y1="180" x2="30" y2="198" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="24" y="184" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="62" y1="182" x2="62" y2="196" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="56" y="186" width="12" height="4" rx="2" fill="#3d8267" opacity="0.24"/><line x1="94" y1="174" x2="94" y2="194" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="88" y="178" width="12" height="12" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="126" y1="166" x2="126" y2="185" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="120" y="170" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="158" y1="168" x2="158" y2="183" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="152" y="172" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="190" y1="159" x2="190" y2="180" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="184" y="164" width="12" height="12" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="222" y1="152" x2="222" y2="170" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="216" y="156" width="12" height="9" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="254" y1="154" x2="254" y2="171" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="248" y="159" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="286" y1="146" x2="286" y2="168" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="280" y="150" width="12" height="14" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="318" y1="140" x2="318" y2="158" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="312" y="144" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="350" y1="142" x2="350" y2="158" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="344" y="147" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="382" y1="134" x2="382" y2="156" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="376" y="138" width="12" height="14" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="414" y1="126" x2="414" y2="145" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="408" y="130" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="446" y1="129" x2="446" y2="144" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="440" y="133" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="478" y1="119" x2="478" y2="142" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="472" y="124" width="12" height="13" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="510" y1="113" x2="510" y2="131" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="504" y="118" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="542" y1="115" x2="542" y2="132" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="536" y="120" width="12" height="7" rx="2" fill="#3d8267" opacity="0.24"/><line x1="574" y1="108" x2="574" y2="130" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="568" y="112" width="12" height="14" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="606" y1="100" x2="606" y2="119" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="600" y="104" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="638" y1="102" x2="638" y2="119" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="632" y="107" width="12" height="7" rx="2" fill="#3d8267" opacity="0.24"/><line x1="670" y1="93" x2="670" y2="117" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="664" y="98" width="12" height="15" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="702" y1="86" x2="702" y2="105" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="696" y="90" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="734" y1="88" x2="734" y2="106" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="728" y="93" width="12" height="7" rx="2" fill="#3d8267" opacity="0.24"/><line x1="766" y1="79" x2="766" y2="103" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="760" y="84" width="12" height="15" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="798" y1="72" x2="798" y2="91" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="792" y="76" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="830" y1="73" x2="830" y2="89" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="824" y="78" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="862" y1="63" x2="862" y2="86" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="856" y="68" width="12" height="14" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="894" y1="55" x2="894" y2="75" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="888" y="60" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="926" y1="58" x2="926" y2="74" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="920" y="62" width="12" height="6" rx="2" fill="#3d8267" opacity="0.24"/><line x1="958" y1="48" x2="958" y2="70" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="952" y="52" width="12" height="14" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="990" y1="40" x2="990" y2="59" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="984" y="44" width="12" height="10" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="1022" y1="42" x2="1022" y2="58" stroke="#3d8267" stroke-width="1.6" opacity="0.34"/><rect x="1016" y="47" width="12" height="5" rx="2" fill="#3d8267" opacity="0.24"/><line x1="1054" y1="34" x2="1054" y2="56" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="1048" y="38" width="12" height="13" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="1086" y1="28" x2="1086" y2="45" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="1080" y="32" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="1118" y1="22" x2="1118" y2="39" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="1112" y="26" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/><line x1="1150" y1="16" x2="1150" y2="33" stroke="#c93b2e" stroke-width="1.6" opacity="0.34"/><rect x="1144" y="20" width="12" height="8" rx="2" fill="#c93b2e" opacity="0.24"/>
-      <path d="M0,196 C140,182 260,166 380,148 C500,130 620,116 740,94 C860,72 990,52 1152,22" fill="none" stroke="#c93b2e" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
-      <circle cx="1152" cy="22" r="5" fill="#c93b2e" opacity="0.72"/>
-      <circle cx="1152" cy="22" r="10" fill="#c93b2e" opacity="0.18"/>
     </svg>
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
