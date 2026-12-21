@@ -351,10 +351,9 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   <div class="brand-bar" style="padding:8px 12px">
     <div class="sub-muted" style="font-weight:700">Excel 檔案與備份工具</div>
     <div class="file-actions" id="fileActions">
-      <button type="button" class="btn btn-primary" id="btnBindXlsx">綁定本機 Excel</button>
-      <button type="button" class="btn btn-save hidden" id="btnSaveBackXlsx">直接存回原 Excel</button>
-      <button type="button" class="btn" id="btnImportXlsx">匯入 Excel (.xlsx)</button>
-      <button type="button" class="btn" id="btnExportXlsx">匯出最新 Excel (.xlsx)</button>
+      <button type="button" class="btn btn-primary" id="btnBindXlsx" title="唯讀讀取本機 Excel，絕不會覆蓋原檔">開啟本機 Excel（唯讀匯入）</button>
+      <button type="button" class="btn" id="btnImportXlsx" title="唯讀匯入 Excel (.xlsx)">匯入 Excel (.xlsx)</button>
+      <button type="button" class="btn" id="btnExportXlsx" title="另存為純數值報表新檔，不會覆蓋您的原始公式 Excel">匯出最新 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
       <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
       <button type="button" class="btn" id="btnExportHtml">匯出核對網頁 (.html)</button>
@@ -939,26 +938,23 @@ function computeDividendRows(stock, totalCash, totalStock, overrides){
   });
 }
 
-// === File Binding / Import / Export ===
+// === File Binding / Import / Export (Read-Only Safe Mode) ===
 function updateFileButtons(){
   var bindBtn = document.getElementById('btnBindXlsx');
-  var saveBtn = document.getElementById('btnSaveBackXlsx');
   var badge = document.getElementById('bindBadge');
   if(!HAS_FS_API){
-    bindBtn.classList.add('hidden');
-    saveBtn.classList.add('hidden');
+    if(bindBtn) bindBtn.classList.add('hidden');
   } else {
-    bindBtn.classList.remove('hidden');
-    saveBtn.classList.toggle('hidden', !boundFileName && !DATA.hasData);
+    if(bindBtn) bindBtn.classList.remove('hidden');
   }
   if(boundFileName){
-    badge.textContent = '已綁定：' + boundFileName;
+    badge.textContent = '已唯讀匯入：' + boundFileName;
     badge.classList.add('ok');
   } else if(DATA.hasData){
     badge.textContent = '本機暫存（' + (DATA.updatedAt || '已載入') + '）';
     badge.classList.add('ok');
   } else {
-    badge.textContent = '尚未綁定 Excel';
+    badge.textContent = '尚未匯入 Excel';
     badge.classList.remove('ok');
   }
   var hsl = document.getElementById('heroScopeLbl');
@@ -982,60 +978,29 @@ async function bindLocalExcel(){
   if(!HAS_FS_API){ document.getElementById('inpXlsxFile').click(); return; }
   try{
     var handles = await window.showOpenFilePicker({
-      types: [{ description: 'Excel 活頁簿', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }],
+      types: [{ description: 'Excel 活頁簿（唯讀讀取）', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }],
       multiple: false
     });
-    fileHandle = handles[0];
-    boundFileName = fileHandle.name;
-    var file = await fileHandle.getFile();
+    var handle = handles[0];
+    fileHandle = null; // 唯讀安全模式：不保存寫入權限，絕不覆蓋原檔
+    boundFileName = handle.name;
+    var file = await handle.getFile();
     var buf = await file.arrayBuffer();
     var wb = XLSX.read(buf, { type: 'array' });
     parseWorkbook(wb);
     updateFileButtons();
-    toast('已綁定並匯入：' + boundFileName);
+    toast('已唯讀匯入（不會覆蓋原檔）：' + boundFileName);
   }catch(e){
-    if(e && e.name !== 'AbortError') toast('綁定失敗：' + (e.message || e));
-  }
-}
-
-async function saveBackLocalExcel(){
-  if(!HAS_FS_API){ exportExcelDownload(); return; }
-  if(!fileHandle){
-    if(confirm('頁面重整後需要重新授權原 Excel 檔案，要現在選取同一份檔案覆寫嗎？（取消則改為下載新檔）')){
-      try{
-        var handles = await window.showOpenFilePicker({
-          types: [{ description: 'Excel 活頁簿', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }],
-          multiple: false
-        });
-        fileHandle = handles[0];
-        boundFileName = fileHandle.name;
-      }catch(e){ return; }
-    } else {
-      exportExcelDownload(); return;
-    }
-  }
-  try{
-    var perm = await fileHandle.requestPermission({ mode: 'readwrite' });
-    if(perm !== 'granted'){ toast('未取得覆寫權限，改以一般下載'); exportExcelDownload(); return; }
-    var wb = buildWorkbook();
-    var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    var writable = await fileHandle.createWritable();
-    await writable.write(new Uint8Array(out));
-    await writable.close();
-    updateFileButtons();
-    toast('已直接存回原檔：' + boundFileName);
-  }catch(e){
-    toast('直接存回失敗，改為一般下載：' + (e.message || ''));
-    exportExcelDownload();
+    if(e && e.name !== 'AbortError') toast('讀取失敗：' + (e.message || e));
   }
 }
 
 function exportExcelDownload(){
   if(!window.XLSX){ toast('SheetJS 尚未載入'); return; }
   var wb = buildWorkbook();
-  var fname = '現股明細_' + todayISO().replace(/-/g,'') + '.xlsx';
+  var fname = '現股明細_丸股票匯出_' + todayISO().replace(/-/g,'') + '.xlsx';
   XLSX.writeFile(wb, fname);
-  toast('已下載：' + fname);
+  toast('已另存為純數值報表新檔，不會覆蓋您的原始公式 Excel：' + fname);
 }
 
 function exportJsonBackup(){
@@ -1268,7 +1233,7 @@ function exportAuditHtml(){
 // === Rendering ===
 function renderEmptyState(){
   var btnPrimary = HAS_FS_API
-    ? '<button type="button" class="btn btn-primary" id="empBind">綁定本機 Excel（現股明細.xlsx）</button>'
+    ? '<button type="button" class="btn btn-primary" id="empBind">開啟本機 Excel（唯讀匯入現股明細.xlsx）</button>'
     : '';
   return '<section class="empty-hero">' +
     '<div class="brand-ico" style="width:56px;height:56px;font-size:32px;margin:0 auto 10px">股</div>' +
@@ -1698,7 +1663,6 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach(function(b){
   b.addEventListener('click', function(){ uiState.tab = b.getAttribute('data-tab'); renderAll(); });
 });
 document.getElementById('btnBindXlsx').addEventListener('click', bindLocalExcel);
-document.getElementById('btnSaveBackXlsx').addEventListener('click', saveBackLocalExcel);
 document.getElementById('btnImportXlsx').addEventListener('click', function(){ document.getElementById('inpXlsxFile').click(); });
 document.getElementById('btnExportXlsx').addEventListener('click', exportExcelDownload);
 document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
