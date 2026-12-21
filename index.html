@@ -211,11 +211,23 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .scope-toggle input{width:15px;height:15px;margin:0;accent-color:var(--red);cursor:pointer;}
 .scope-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ece4d4;color:#544738;margin-left:6px;}
 .acc-pill.excluded{opacity:.58;border-style:dashed;}
+.print-only{display:none;}
+.print-acc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.print-acc-card{border:1px solid #cbbca3;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;page-break-inside:avoid;}
+.print-acc-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #dfd6c6;padding-bottom:4px;margin-bottom:5px;gap:6px;}
+.print-acc-name{font-size:13.5px;font-weight:900;color:#231e1a;}
+.print-acc-meta{font-size:10.5px;color:#5e5045;font-variant-numeric:tabular-nums;}
+.print-acc-table{width:100%;border-collapse:collapse;font-size:11px;min-width:0;}
+.print-acc-table th,.print-acc-table td{padding:3px 5px;border-bottom:1px solid #eee6d8;text-align:right;white-space:nowrap;}
+.print-acc-table th{background:#f7f2e9;color:#4f4335;font-weight:800;font-size:10.5px;position:static;}
+.print-acc-table th:first-child,.print-acc-table td:first-child{text-align:left;}
+.print-acc-table tr:last-child td{border-bottom:0;}
 @media print{
   body{background:#fff;padding:0;}
-  .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded{display:none!important;}
+  .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide{display:none!important;}
+  .print-only{display:block!important;}
   .banner-box,.card,.kpi{box-shadow:none;break-inside:avoid;}
-  .banner-img{max-height:130px;}
+  .banner-img{max-height:125px;}
   .brand-ico,tbody tr.pinned{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
   tbody tr.pinned{background:#9e3720!important;}
 }
@@ -1087,14 +1099,14 @@ function renderDashboard(){
   var estTxt = scPricedCostNeg < 0 ? fmtInt(scEstProceeds) : '—';
   var estSub = scPricedCostNeg < 0 ? ('預估損益 <b class="' + pnlCls(scEstPnl) + '">' + (scEstPnl>0?'+':'') + fmtInt(scEstPnl) + '</b>') : '於下方輸入想賣價自動估算';
   var kpis =
-    '<div class="kpi-grid">' +
+    '<div class="kpi-grid print-hide">' +
       '<div class="kpi"><div class="kpi-lbl">未賣總投入成本</div><div class="kpi-val">' + fmtInt(Math.abs(scUnsoldCostNeg)) + '</div><div class="kpi-sub">未賣庫存 ' + fmtNum(scUnsoldLots, 3) + ' 張｜' + scopeLabel + '</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">已實現賣出總損益</div><div class="kpi-val ' + pnlCls(scRealizedPnl) + '">' + (scRealizedPnl>0?'+':'') + fmtInt(scRealizedPnl) + '</div><div class="kpi-sub">已賣出 ' + fmtNum(scSoldLots, 3) + ' 張</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">' + (inc?'帳戶可用剩餘資金（含愷嫻）':'代管剩餘資金') + '</div><div class="kpi-val">' + fmtInt(scRemainCash) + '</div><div class="kpi-sub">' + (inc?'9 戶可用加總':'8 戶代管可用加總') + '（原餘＋賣出－買進）</div></div>' +
       '<div class="kpi"><div class="kpi-lbl">未賣預估總市值（扣稅費後）</div><div class="kpi-val">' + estTxt + '</div><div class="kpi-sub">' + estSub + '</div></div>' +
     '</div>';
 
-  var pills = '<div class="card"><div class="card-head"><h2 class="card-title">' + (inc?'9 大帳戶快速切換':'8 大代管帳戶') + '<span class="scope-badge">統計範圍：' + scopeLabel + '</span></h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
+  var pills = '<div class="card print-hide"><div class="card-head"><h2 class="card-title">' + (inc?'9 大帳戶快速切換':'8 大代管帳戶') + '<span class="scope-badge">統計範圍：' + scopeLabel + '</span></h2><span class="sub-muted">點任一帳戶檢視交易明細與資金流水</span></div><div class="acc-pills">' +
     ACCOUNTS.map(function(n){
       var s = stats.accStats[n];
       var excl = !inc && n === '愷嫻';
@@ -1119,12 +1131,27 @@ function renderDashboard(){
     '</tr>';
   }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">目前尚無未賣出股票，點右上「＋登錄新交易」開始新增。</td></tr>';
 
-  var mergedCard = '<div class="card"><div class="card-head"><h2 class="card-title">未賣出股票合併統計<span class="scope-badge">' + scopeLabel + '</span></h2><span class="sub-muted">點 ☆ 置頂關注（深磚紅反色）；輸入現價／想賣價即同步重算預估價金（× 0.995575）</span></div>' +
+  var mergedCard = '<div class="card print-hide"><div class="card-head"><h2 class="card-title">未賣出股票合併統計<span class="scope-badge">' + scopeLabel + '</span></h2><span class="sub-muted">點 ☆ 置頂關注（深磚紅反色）；輸入現價／想賣價即同步重算預估價金（× 0.995575）</span></div>' +
     '<div class="table-wrap"><table><thead><tr>' +
       '<th class="left">股票名稱</th><th>總張數</th><th>平均單價</th><th>總成本</th><th>成本佔比</th><th>現價／想賣價</th><th>預估賣出價金</th><th>未實現損益</th><th class="left">持有帳戶分佈</th>' +
     '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
 
-  return kpis + pills + mergedCard;
+  var printCards = scopeAccs.map(function(n){
+    var s = stats.accStats[n];
+    var uRows = s.unsoldRows.length ? s.unsoldRows.map(function(u){
+      return '<tr><td><b>' + esc(u.stock) + '</b></td><td>' + fmtNum(u.lots, 3) + '</td><td>' + fmtNum(u.avgPrice, 2) + '</td><td>' + fmtInt(Math.abs(u.costNeg)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;color:#7a6f5f;padding:6px">目前無未賣庫存</td></tr>';
+    return '<div class="print-acc-card">' +
+      '<div class="print-acc-head"><span class="print-acc-name">' + esc(n) + '</span><span class="print-acc-meta">可用 ' + fmtInt(s.remainCash) + '｜庫存 ' + fmtNum(s.unsoldLots,3) + ' 張｜成本 ' + fmtInt(Math.abs(s.unsoldCostNeg)) + '</span></div>' +
+      '<table class="print-acc-table"><thead><tr><th>股票</th><th>剩餘張數</th><th>購買平均價</th><th>投入成本</th></tr></thead><tbody>' + uRows + '</tbody></table>' +
+    '</div>';
+  }).join('');
+  var printSection = '<section class="print-only">' +
+    '<h2 style="margin:6px 0 8px;font-size:14px;font-weight:900;color:#231e1a">' + (inc?'9 大帳戶':'8 大代管帳戶') + '・目前未賣股票明細（' + todayISO().replace(/-/g,'/') + '）</h2>' +
+    '<div class="print-acc-grid">' + printCards + '</div>' +
+  '</section>';
+
+  return kpis + pills + mergedCard + printSection;
 }
 
 function renderAccountsView(){
