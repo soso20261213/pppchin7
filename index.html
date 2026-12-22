@@ -461,7 +461,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v30';
+var APP_VERSION = 'v31';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1493,7 +1493,7 @@ function renderAccountsView(){
       '<td>' + fmtNum(t.lots,3) + '</td><td>' + fmtInt(t.buyFee) + '</td><td>' + (sold?fmtInt(t.sellFee):'—') + '</td><td>' + (sold?fmtInt(t.tax):'—') + '</td>' +
       '<td>' + fmtInt(t.buySettle) + '</td><td>' + esc(t.buyDate||'') + '</td><td>' + (sold?fmtInt(t.sellSettle):'—') + '</td>' +
       '<td class="' + (sold?pnlCls(t.pnl):'') + '">' + (sold?((t.pnl>0?'+':'')+fmtInt(t.pnl)):'—') + '</td>' +
-      '<td><button type="button" class="btn btn-sm" data-copy-trade="' + idx + '" title="複製 A～D＋I 欄（E～H 留空保護公式）貼回原 Excel">複製貼回 Excel</button> <button type="button" class="btn btn-sm" data-edit-trade="' + idx + '">編</button> <button type="button" class="btn btn-sm btn-danger" data-del-trade="' + idx + '">刪</button></td></tr>';
+      '<td><button type="button" class="btn btn-sm" data-edit-trade="' + idx + '">編</button> <button type="button" class="btn btn-sm btn-danger" data-del-trade="' + idx + '">刪</button></td></tr>';
   }).join('') : '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:12px">本戶尚無交易明細</td></tr>';
 
   // 3. Cashflows table
@@ -1576,13 +1576,6 @@ document.getElementById('appMain').addEventListener('click', function(e){
   }
   var addAcc = e.target.closest('[data-add-trade-acc]');
   if(addAcc){ openTradeModal(addAcc.getAttribute('data-add-trade-acc'), null); return; }
-  var copyT = e.target.closest('[data-copy-trade]');
-  if(copyT){
-    var cidx = parseInt(copyT.getAttribute('data-copy-trade'), 10);
-    var ctr = DATA.accounts[uiState.activeAccount].trades[cidx];
-    if(ctr) copyTradeRow(uiState.activeAccount, ctr);
-    return;
-  }
   var editT = e.target.closest('[data-edit-trade]');
   if(editT){ openTradeModal(uiState.activeAccount, parseInt(editT.getAttribute('data-edit-trade'), 10)); return; }
   var delT = e.target.closest('[data-del-trade]');
@@ -1715,33 +1708,7 @@ document.getElementById('btnSubmitTrade').addEventListener('click', function(){
   var wasEdit = !!uiState.editTradeCtx;
   saveData(); closeTradeModal(); renderAll();
   toast(wasEdit ? '已更新交易' : '已新增交易：' + stock);
-  showCopyTradeBanner(accName, rec);
 });
-
-function buildTradeTsv(t){
-  var sold = hasNum(t.sellPrice) && num(t.sellPrice) > 0;
-  // A=股票, B=買進價, C=賣出價(未賣留空), D=張數, E~H=手續費/稅/買進交割(留空讓原 Excel 公式重算), I=買進日
-  return [
-    String(t.stock || '').trim(),
-    hasNum(t.buyPrice) ? num(t.buyPrice) : '',
-    sold ? num(t.sellPrice) : '',
-    hasNum(t.lots) ? num(t.lots) : '',
-    '', '', '', '',
-    String(t.buyDate || '').trim()
-  ].join('\t');
-}
-
-function copyTradeRow(accName, t){
-  var tsv = buildTradeTsv(t);
-  function done(){
-    toast('已複製「' + t.stock + '」（A～D＋I 欄，E～H 留空保護公式），請貼到「' + accName + '」空白列');
-  }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(tsv).then(done).catch(function(){ fallbackCopy(tsv); done(); });
-  } else {
-    fallbackCopy(tsv); done();
-  }
-}
 
 function fallbackCopy(txt){
   var ta = document.createElement('textarea');
@@ -1749,21 +1716,6 @@ function fallbackCopy(txt){
   document.body.appendChild(ta); ta.select();
   try{ document.execCommand('copy'); }catch(e){}
   ta.remove();
-}
-
-function showCopyTradeBanner(accName, rec){
-  var old = document.getElementById('lastCopyBar');
-  if(old) old.remove();
-  var bar = document.createElement('div');
-  bar.id = 'lastCopyBar';
-  bar.className = 'card print-hide';
-  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#fdf3e7;border-color:#dfae82;';
-  bar.innerHTML = '<div style="font-size:12.5px;color:#3d352d">剛儲存 <b>' + esc(accName) + '・' + esc(rec.stock) + '</b>（' + fmtNum(rec.lots,3) + ' 張｜買進日 ' + esc(rec.buyDate||'—') + '）— <span class="sub-muted">貼回原 Excel 時 E～H 欄留空，公式自動重算</span></div>' +
-    '<div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn btn-sm btn-primary" id="btnCopyLastTrade">複製貼回 Excel</button><button type="button" class="btn btn-sm" id="btnDismissCopyBar">關閉</button></div>';
-  var main = document.getElementById('appMain');
-  if(main && main.parentNode) main.parentNode.insertBefore(bar, main);
-  document.getElementById('btnCopyLastTrade').addEventListener('click', function(){ copyTradeRow(accName, rec); });
-  document.getElementById('btnDismissCopyBar').addEventListener('click', function(){ bar.remove(); });
 }
 
 function openCashModal(accName){
@@ -2148,7 +2100,7 @@ document.getElementById('inpJsonFile').addEventListener('change', function(e){
 });
 
 renderAll();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=30').catch(function(){}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=31').catch(function(){}); }
 })();
 </script>
 </body>
