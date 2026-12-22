@@ -9,15 +9,15 @@
   "lang": "zh-Hant",
   "icons": [
     {
-      "src": "icons/icon.svg",
+      "src": "icons/icon.png?v=30",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon.svg",
+      "src": "icons/apple-touch-icon.png?v=30",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]

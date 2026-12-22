@@ -27,8 +27,8 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="丸股票">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="icon" href="icons/icon.png?v=30" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=30" sizes="512x512">
 <title>丸股票</title>
 <style>
 :root{
@@ -461,7 +461,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v29';
+var APP_VERSION = 'v30';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -2148,7 +2148,7 @@ document.getElementById('inpJsonFile').addEventListener('change', function(e){
 });
 
 renderAll();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=30').catch(function(){}); }
 })();
 </script>
 </body>
