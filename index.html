@@ -375,7 +375,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <button type="button" class="btn btn-primary" id="btnBindXlsx" title="唯讀讀取本機 Excel，絕不會覆蓋原檔">開啟本機 Excel（唯讀）</button>
       <button type="button" class="btn" id="btnImportXlsx" title="唯讀匯入 Excel (.xlsx)">匯入 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportXlsx" title="另存為純數值報表新檔，不會覆蓋您的原始公式 Excel">匯出最新 Excel (.xlsx)</button>
-      <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
+      <button type="button" class="btn btn-primary" id="btnExportJson">匯出 JSON</button>
       <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
       <button type="button" class="btn" id="btnExportHtml">匯出核對網頁 (.html)</button>
       <label class="scope-toggle" title="預設不含愷嫻，勾選後納入愷嫻本人統計"><input type="checkbox" id="chkIncludeKaixian" />含愷嫻</label>
@@ -461,7 +461,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v32';
+var APP_VERSION = 'v33';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -2100,7 +2100,7 @@ document.getElementById('inpJsonFile').addEventListener('change', function(e){
 });
 
 renderAll();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=32').catch(function(){}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=33').catch(function(){}); }
 })();
 </script>
 </body>

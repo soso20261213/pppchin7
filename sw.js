@@ -1,6 +1,6 @@
 // 同網域的 App 共用快取空間：只清自己前綴的舊快取，不動其他 App
 const PREFIX = 'pppchin7-wanjia-stock-';
-const CACHE = 'pppchin7-wanjia-stock-v32';
+const CACHE = 'pppchin7-wanjia-stock-v33';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.png?v=30', './icons/apple-touch-icon.png?v=30', './icons/hero-dogs.png?v=20', './vendor/xlsx.full.min.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
