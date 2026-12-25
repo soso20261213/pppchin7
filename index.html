@@ -65,9 +65,9 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
 .hero-h1 .brand-ico{width:36px;height:36px;font-size:21px;flex:0 0 36px;border-radius:10px;}
 .hero-meta{font-size:13px;color:#5e5045;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums;}
 .hero-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}
-.hero-btn-dark{height:44px;padding:0 18px;border-radius:12px;border:0;background:#1f1d1b;color:#fffdf8;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(31,29,27,.18);transition:filter .15s;}
+.hero-btn-dark{height:36px;padding:0 13px;border-radius:10px;border:0;background:#1f1d1b;color:#fffdf8;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(31,29,27,.18);transition:filter .15s;}
 .hero-btn-dark:hover{filter:brightness(1.12);}
-.hero-btn-light{height:44px;padding:0 18px;border-radius:12px;border:1px solid #eadfd2;background:rgba(255,255,255,.92);color:#2d2620;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:background .15s;}
+.hero-btn-light{height:36px;padding:0 13px;border-radius:10px;border:1px solid #eadfd2;background:rgba(255,255,255,.92);color:#2d2620;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;transition:background .15s;}
 .hero-btn-light:hover{background:#fff;}
 .banner-img{position:relative;z-index:1;display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:transparent;border:0;border-radius:0;box-shadow:none;}
 @media (max-width:720px){
@@ -91,21 +91,21 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
   .hero-btns{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
   .hero-btns>*{flex:0 0 auto;}
 }
-.btn{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-size:15.5px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;display:inline-flex;align-items:center;gap:4px;transition:background .15s,filter .15s;}
+.btn{height:33px;padding:0 11px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;display:inline-flex;align-items:center;gap:4px;transition:background .15s,filter .15s;}
 .btn:hover{background:#f0e8d8;}
 .btn:disabled{opacity:.45;cursor:not-allowed;}
 .btn-primary{background:var(--red);border-color:#96261d;color:#fffdf8;}
 .btn-primary:hover{background:#9f2920;}
 .btn-save{background:#1f6f52;border-color:#17553e;color:#fffdf8;}
 .btn-save:hover{background:#195c43;}
-.btn-sm{height:34px;padding:0 12px;font-size:14.5px;}
+.btn-sm{height:28px;padding:0 9px;font-size:13px;}
 .btn-danger{color:#a82c22;border-color:#dfb1ac;background:#fff8f7;}
 .btn-danger:hover{background:#fae7e4;}
 
 /* Tabs */
 .tabs{display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;}
 .tabs::-webkit-scrollbar{display:none;}
-.tab-btn{flex:0 0 auto;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s;}
+.tab-btn{flex:0 0 auto;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s;}
 .tab-btn:hover{background:#ebe1ce;}
 .tab-btn.active{background:var(--red);border-color:#96261d;color:#fffdf8;box-shadow:0 2px 8px rgba(184,50,39,.22);}
 .tab-btn.add-btn{background:#fbe19c;border-color:#d1b263;color:#3d2f13;margin-left:auto;}
@@ -210,8 +210,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .banner-img{max-height:110px;}
   .tab-btn{padding:0 12px;font-size:12.5px;height:35px;}
 }
-.scope-toggle{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:15.5px;font-weight:800;cursor:pointer;white-space:nowrap;user-select:none;}
-.scope-toggle input{width:18px;height:18px;margin:0;accent-color:var(--red);cursor:pointer;}
+.scope-toggle{display:inline-flex;align-items:center;gap:5px;height:33px;padding:0 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;user-select:none;}
+.scope-toggle input{width:15px;height:15px;margin:0;accent-color:var(--red);cursor:pointer;}
 .scope-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ece4d4;color:#544738;margin-left:6px;}
 .acc-pill.excluded{opacity:.58;border-style:dashed;}
 .print-only{display:none;}
@@ -471,7 +471,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v36';
+var APP_VERSION = 'v37';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
