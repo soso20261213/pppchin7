@@ -26,9 +26,9 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 <meta name="theme-color" content="#b83227">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="丸股票">
-<link rel="manifest" href="manifest.webmanifest?v=new3">
-<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512-v3.png">
-<link rel="apple-touch-icon" sizes="512x512" href="icons/apple-touch-icon-v3.png">
+<link rel="manifest" href="manifest.webmanifest?v=new4">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512-v4.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/apple-touch-icon-v4.png">
 <title>丸股票</title>
 <style>
 :root{
@@ -79,7 +79,8 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
 }
 .brand-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);}
 .brand-left{display:flex;align-items:center;gap:10px;min-width:0;}
-.brand-ico{width:38px;height:38px;border-radius:10px;background:var(--red);color:#fffdf8;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 38px;box-shadow:0 2px 6px rgba(184,50,39,.25);}
+.brand-ico{width:38px;height:38px;border-radius:10px;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:0 0 38px;box-shadow:0 2px 6px rgba(184,50,39,.25);}
+.brand-ico img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;}
 .brand-title{margin:0;font-size:19px;font-weight:900;letter-spacing:.5px;color:#3b3126;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .bind-badge{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:#ece4d4;color:#6e614e;border:1px solid #d5c7b0;}
 .bind-badge.ok{background:#dceae2;color:#1d543c;border-color:#9cc4b0;}
@@ -364,7 +365,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true">股</span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v27</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v38</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -471,7 +472,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v37';
+var APP_VERSION = 'v38';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1300,7 +1301,7 @@ function renderEmptyState(){
     ? '<button type="button" class="btn btn-primary" id="empBind">開啟本機 Excel（唯讀匯入現股明細.xlsx）</button>'
     : '';
   return '<section class="empty-hero">' +
-    '<div class="brand-ico" style="width:56px;height:56px;font-size:32px;margin:0 auto 10px">股</div>' +
+    '<div class="brand-ico" style="width:56px;height:56px;margin:0 auto 10px"><img src="icons/icon-192-v4.png" alt="丸股票" /></div>' +
     '<h2>歡迎使用「丸股票」</h2>' +
     '<p>本 APP 採空殼設計，未內建任何真實持股或金額。請綁定或匯入您的「現股明細.xlsx」，即可自動解析 12 張工作表、管理 9 大帳戶與除權息試算。</p>' +
     '<div class="empty-actions">' + btnPrimary +
