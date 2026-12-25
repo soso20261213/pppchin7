@@ -203,8 +203,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .banner-img{max-height:110px;}
   .tab-btn{padding:0 12px;font-size:12.5px;height:35px;}
 }
-.scope-toggle{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;user-select:none;}
-.scope-toggle input{width:15px;height:15px;margin:0;accent-color:var(--red);cursor:pointer;}
+.scope-toggle{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--tray);color:#4f4335;font-size:15.5px;font-weight:800;cursor:pointer;white-space:nowrap;user-select:none;}
+.scope-toggle input{width:18px;height:18px;margin:0;accent-color:var(--red);cursor:pointer;}
 .scope-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ece4d4;color:#544738;margin-left:6px;}
 .acc-pill.excluded{opacity:.58;border-style:dashed;}
 .print-only{display:none;}
@@ -370,18 +370,21 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   </div>
 
   <div class="brand-bar" style="padding:8px 12px">
-    <div class="sub-muted" style="font-weight:700">Excel 檔案與備份工具</div>
+    <div class="sub-muted" style="font-weight:700">備份與列印工具</div>
     <div class="file-actions" id="fileActions">
+      <button type="button" class="btn btn-primary" id="btnExportJson">匯出 JSON</button>
+      <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
+      <label class="scope-toggle" title="預設不含愷嫻，勾選後納入愷嫻本人統計"><input type="checkbox" id="chkIncludeKaixian" />含愷嫻</label>
+      <button type="button" class="btn btn-primary" id="btnPrint">列印／PDF</button>
+      <button type="button" class="btn" id="btnToggleMoreTools" aria-expanded="false">更多工具 ▾</button>
+      <input type="file" id="inpXlsxFile" accept=".xlsx,.xls" class="hidden" />
+      <input type="file" id="inpJsonFile" accept=".json" class="hidden" />
+    </div>
+    <div class="file-actions hidden" id="moreFileTools" style="width:100%;padding-top:8px;margin-top:4px;border-top:1px dashed var(--line)">
       <button type="button" class="btn btn-primary" id="btnBindXlsx" title="唯讀讀取本機 Excel，絕不會覆蓋原檔">開啟本機 Excel（唯讀）</button>
       <button type="button" class="btn" id="btnImportXlsx" title="唯讀匯入 Excel (.xlsx)">匯入 Excel (.xlsx)</button>
       <button type="button" class="btn" id="btnExportXlsx" title="另存為純數值報表新檔，不會覆蓋您的原始公式 Excel">匯出最新 Excel (.xlsx)</button>
-      <button type="button" class="btn btn-primary" id="btnExportJson">匯出 JSON</button>
-      <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
       <button type="button" class="btn" id="btnExportHtml">匯出核對網頁 (.html)</button>
-      <label class="scope-toggle" title="預設不含愷嫻，勾選後納入愷嫻本人統計"><input type="checkbox" id="chkIncludeKaixian" />含愷嫻</label>
-      <button type="button" class="btn btn-primary" id="btnPrint">列印／PDF</button>
-      <input type="file" id="inpXlsxFile" accept=".xlsx,.xls" class="hidden" />
-      <input type="file" id="inpJsonFile" accept=".json" class="hidden" />
     </div>
   </div>
 
@@ -461,7 +464,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v34';
+var APP_VERSION = 'v35';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -2053,6 +2056,15 @@ document.getElementById('btnImportXlsx').addEventListener('click', function(){ d
 document.getElementById('btnExportXlsx').addEventListener('click', exportExcelDownload);
 document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
 document.getElementById('btnExportHtml').addEventListener('click', exportAuditHtml);
+var _moreBtn = document.getElementById('btnToggleMoreTools');
+var _moreBox = document.getElementById('moreFileTools');
+if (_moreBtn && _moreBox) {
+  _moreBtn.addEventListener('click', function(){
+    var open = _moreBox.classList.toggle('hidden') === false;
+    _moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    _moreBtn.textContent = open ? '收合工具 ▴' : '更多工具 ▾';
+  });
+}
 document.getElementById('btnImportJson').addEventListener('click', function(){ document.getElementById('inpJsonFile').click(); });
 document.getElementById('chkIncludeKaixian').addEventListener('change', function(e){
   uiState.includeKaixian = !!e.target.checked;
