@@ -84,6 +84,13 @@ body{padding:10px 10px max(28px,env(safe-area-inset-bottom));}
 .bind-badge{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:#ece4d4;color:#6e614e;border:1px solid #d5c7b0;}
 .bind-badge.ok{background:#dceae2;color:#1d543c;border-color:#9cc4b0;}
 .file-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.file-actions::-webkit-scrollbar,.hero-btns::-webkit-scrollbar{display:none;}
+@media (max-width:720px){
+  .file-actions{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+  .file-actions>*{flex:0 0 auto;}
+  .hero-btns{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .hero-btns>*{flex:0 0 auto;}
+}
 .btn{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-size:15.5px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;display:inline-flex;align-items:center;gap:4px;transition:background .15s,filter .15s;}
 .btn:hover{background:#f0e8d8;}
 .btn:disabled{opacity:.45;cursor:not-allowed;}
@@ -464,7 +471,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v35';
+var APP_VERSION = 'v36';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
