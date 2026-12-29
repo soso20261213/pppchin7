@@ -382,7 +382,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v48</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v49</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -434,7 +434,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <div class="field"><label>股票名稱（選既有或輸入新股）</label><input id="tmStock" list="stockDatalist" placeholder="例：台積電 / 0050" /><datalist id="stockDatalist"></datalist></div>
       <div class="field"><label>買進價（0 = 配股）</label><input id="tmBuyPrice" type="number" step="0.01" min="0" placeholder="0" /></div>
       <div class="field"><label>賣出價（空白 = 未賣出）</label><input id="tmSellPrice" type="number" step="0.01" min="0" placeholder="未賣出請留白" /></div>
-      <div class="field"><label>張數</label><input id="tmLots" type="number" step="0.001" min="0.001" value="1" /></div>
+      <div class="field"><label>買進張數</label><input id="tmLots" type="number" step="0.001" min="0.001" value="1" /></div>
+      <div class="field"><label>賣出張數（空白 = 全部賣出）</label><input id="tmSellLots" type="number" step="0.001" min="0.001" placeholder="例：買2張只賣1張填 1" /></div>
       <div class="field"><label>買進日期</label><input id="tmDate" type="date" /></div>
       <div class="field"><label>手續費折數（預設 1 = 不打折）</label><input id="tmDiscount" type="number" step="0.01" min="0" max="1" value="1" /></div>
       <div class="field"><label>證交稅率</label>
@@ -490,7 +491,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v48';
+var APP_VERSION = 'v49';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1851,28 +1852,53 @@ function openTradeModal(accName, idx){
     document.getElementById('tmBuyPrice').value = t.buyPrice;
     document.getElementById('tmSellPrice').value = t.sellPrice !== null && t.sellPrice !== undefined ? t.sellPrice : '';
     document.getElementById('tmLots').value = t.lots;
+    document.getElementById('tmSellLots').value = '';
     document.getElementById('tmDate').value = t.buyDate ? String(t.buyDate).replace(/\//g,'-') : todayISO();
   } else {
     document.getElementById('tmStock').value = '';
     document.getElementById('tmBuyPrice').value = '';
     document.getElementById('tmSellPrice').value = '';
     document.getElementById('tmLots').value = '1';
+    document.getElementById('tmSellLots').value = '';
     document.getElementById('tmDate').value = todayISO();
   }
   updateTradePreview();
   document.getElementById('tradeModal').classList.add('open');
 }
+function tradeFormSplit(){
+  var buyPrice = document.getElementById('tmBuyPrice').value;
+  var sellPriceRaw = document.getElementById('tmSellPrice').value;
+  var discount = document.getElementById('tmDiscount').value;
+  var full = calcTradeNumbers(buyPrice, sellPriceRaw, document.getElementById('tmLots').value, discount, uiState.taxRate);
+  var sellLotsRaw = document.getElementById('tmSellLots').value;
+  var sellLots = hasNum(sellLotsRaw) ? round3(num(sellLotsRaw)) : null;
+  var isPartial = !!(full.sellPrice && sellLots !== null && sellLots > 0 && sellLots < full.lots - 0.0000001);
+  if(!isPartial) return { full: full, sold: full, remain: null, sellLots: sellLots, isPartial: false };
+  var remainLots = round3(full.lots - sellLots);
+  var sold = calcTradeNumbers(buyPrice, sellPriceRaw, sellLots, discount, uiState.taxRate);
+  // 買進手續費照比例分給賣出／剩下兩筆，兩筆合計跟原本整筆一樣，不多不少
+  sold.buyFee = full.lots > 0 ? Math.round(full.buyFee * sellLots / full.lots) : 0;
+  sold.buySettle = -Math.round(full.buyPrice * sellLots * 1000 + sold.buyFee);
+  sold.pnl = Math.round(sold.sellSettle + sold.buySettle);
+  var remain = { buyPrice: full.buyPrice, sellPrice: null, lots: remainLots, buyFee: full.buyFee - sold.buyFee, sellFee: 0, tax: 0, buySettle: full.buySettle - sold.buySettle, sellSettle: 0, pnl: 0 };
+  return { full: full, sold: sold, remain: remain, sellLots: sellLots, isPartial: true };
+}
 function updateTradePreview(){
-  var c = calcTradeNumbers(document.getElementById('tmBuyPrice').value, document.getElementById('tmSellPrice').value, document.getElementById('tmLots').value, document.getElementById('tmDiscount').value, uiState.taxRate);
-  document.getElementById('tmPreview').innerHTML =
-    '<div>買進手續費：<b>' + fmtInt(c.buyFee) + '</b></div>' +
-    '<div>買進交割：<b>' + fmtInt(c.buySettle) + '</b></div>' +
+  var split = tradeFormSplit();
+  var c = split.sold;
+  var note = '';
+  if(split.isPartial) note = '<div style="grid-column:1/-1;color:#b83227;font-weight:700">部分賣出：賣 ' + fmtNum(split.sellLots,3) + ' 張，剩 ' + fmtNum(split.remain.lots,3) + ' 張會自動留一筆未賣；下面損益只算賣出的部分。</div>';
+  else if(split.sellLots !== null && split.full.sellPrice && split.sellLots > split.full.lots) note = '<div style="grid-column:1/-1;color:#b83227;font-weight:700">賣出張數不能大於買進張數（' + fmtNum(split.full.lots,3) + ' 張）。</div>';
+  else if(split.sellLots !== null && !split.full.sellPrice) note = '<div style="grid-column:1/-1;color:#b83227;font-weight:700">有填賣出張數，請也填賣出價。</div>';
+  document.getElementById('tmPreview').innerHTML = note +
+    '<div>買進手續費' + (split.isPartial?'（賣出部分）':'') + '：<b>' + fmtInt(c.buyFee) + '</b></div>' +
+    '<div>買進交割' + (split.isPartial?'（賣出部分）':'') + '：<b>' + fmtInt(c.buySettle) + '</b></div>' +
     '<div>賣出手續費：<b>' + (c.sellPrice?fmtInt(c.sellFee):'—') + '</b></div>' +
     '<div>證券交易稅：<b>' + (c.sellPrice?fmtInt(c.tax):'—') + '</b></div>' +
     '<div>賣出交割：<b>' + (c.sellPrice?fmtInt(c.sellSettle):'—') + '</b></div>' +
     '<div>預估損益：<b class="' + (c.sellPrice?pnlCls(c.pnl):'') + '">' + (c.sellPrice?((c.pnl>0?'+':'')+fmtInt(c.pnl)):'未賣出') + '</b></div>';
 }
-['tmBuyPrice','tmSellPrice','tmLots','tmDiscount'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateTradePreview); });
+['tmBuyPrice','tmSellPrice','tmLots','tmSellLots','tmDiscount'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateTradePreview); });
 document.getElementById('tmTaxSeg').addEventListener('click', function(e){
   var b = e.target.closest('[data-tax]'); if(!b) return;
   uiState.taxRate = parseFloat(b.getAttribute('data-tax'));
@@ -1887,20 +1913,27 @@ document.getElementById('btnSubmitTrade').addEventListener('click', function(){
   var accName = document.getElementById('tmAccount').value;
   var stock = document.getElementById('tmStock').value.trim();
   if(!stock){ toast('請輸入股票名稱'); return; }
-  var c = calcTradeNumbers(document.getElementById('tmBuyPrice').value, document.getElementById('tmSellPrice').value, document.getElementById('tmLots').value, document.getElementById('tmDiscount').value, uiState.taxRate);
-  if(c.lots <= 0){ toast('張數需大於 0'); return; }
-  var rec = { id: uid(), stock: stock, buyPrice: c.buyPrice, sellPrice: c.sellPrice, lots: c.lots, buyFee: c.buyFee, sellFee: c.sellFee, tax: c.tax, buySettle: c.buySettle, buyDate: (document.getElementById('tmDate').value||todayISO()).replace(/-/g,'/'), sellSettle: c.sellSettle, pnl: c.pnl };
+  var split = tradeFormSplit();
+  var c = split.full;
+  if(c.lots <= 0){ toast('買進張數需大於 0'); return; }
+  if(split.sellLots !== null && !c.sellPrice){ toast('有填賣出張數，請也填賣出價'); return; }
+  if(split.sellLots !== null && split.sellLots <= 0){ toast('賣出張數需大於 0'); return; }
+  if(split.sellLots !== null && split.sellLots > c.lots){ toast('賣出張數不能大於買進張數（' + fmtNum(c.lots,3) + ' 張）'); return; }
+  var buyDate = (document.getElementById('tmDate').value||todayISO()).replace(/-/g,'/');
+  var mkRec = function(x){ return { id: uid(), stock: stock, buyPrice: x.buyPrice, sellPrice: x.sellPrice, lots: x.lots, buyFee: x.buyFee, sellFee: x.sellFee, tax: x.tax, buySettle: x.buySettle, buyDate: buyDate, sellSettle: x.sellSettle, pnl: x.pnl }; };
+  var recs = [mkRec(split.sold)];
+  if(split.isPartial) recs.push(mkRec(split.remain));
   if(uiState.editTradeCtx){
     var old = DATA.accounts[uiState.editTradeCtx.account].trades;
-    if(uiState.editTradeCtx.account === accName) old[uiState.editTradeCtx.idx] = rec;
-    else { old.splice(uiState.editTradeCtx.idx, 1); DATA.accounts[accName].trades.push(rec); }
+    if(uiState.editTradeCtx.account === accName) old.splice.apply(old, [uiState.editTradeCtx.idx, 1].concat(recs));
+    else { old.splice(uiState.editTradeCtx.idx, 1); DATA.accounts[accName].trades.push.apply(DATA.accounts[accName].trades, recs); }
   } else {
-    DATA.accounts[accName].trades.push(rec);
+    DATA.accounts[accName].trades.push.apply(DATA.accounts[accName].trades, recs);
   }
   DATA.hasData = true;
   var wasEdit = !!uiState.editTradeCtx;
   saveData(); closeTradeModal(); renderAll();
-  toast(wasEdit ? '已更新交易' : '已新增交易：' + stock);
+  toast(split.isPartial ? ('已賣出 ' + fmtNum(split.sellLots,3) + ' 張，剩 ' + fmtNum(split.remain.lots,3) + ' 張留未賣') : (wasEdit ? '已更新交易' : '已新增交易：' + stock));
 });
 
 function fallbackCopy(txt){
