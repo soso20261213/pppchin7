@@ -254,6 +254,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide,.hero-btns{display:none!important;}
   .print-only{display:block!important;}
   .trade-more,.cash-more{display:table-row-group!important;}
+  .acc-pills{display:none!important;}
+  body[data-tab="accounts"] .hero-meta,body[data-tab="accounts"] .hero-dotline{display:none!important;}
   .banner-box{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:0 0 5px!important;margin-bottom:6px!important;border:0!important;border-bottom:1.5px solid #dfd6c6!important;background:transparent!important;box-shadow:none!important;break-inside:avoid;}
   .hero-left{padding:0!important;gap:2px!important;max-width:none!important;}
   .hero-h1{font-size:20px!important;line-height:1.1!important;}
@@ -366,7 +368,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v43</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v44</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -474,7 +476,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v43';
+var APP_VERSION = 'v44';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1596,7 +1598,8 @@ function renderAccountsView(){
       (showAllCash ? '收合以前的流水' : '展開以前的 ' + (cfSorted.length - 10) + ' 筆') + '</button></div>'
     : '';
 
-  return '<div class="card">' + pills + '</div>' + kpis + spHtml +
+  return '<div class="card print-hide">' + pills + '</div>' +
+    '<h2 class="print-only" style="margin:6px 0 8px;font-size:15px;font-weight:900;color:#231e1a">' + esc(name) + '・丸股票（' + todayISO().replace(/-/g,'/') + '）</h2>' + kpis + spHtml +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜未賣庫存</h2><button type="button" class="btn btn-sm" data-clear-targets="1">清空試算價</button></div><div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>平均價</th><th>庫存</th><th>買進成本</th><th>想賣價格</th><th>預估賣出價金</th><th>損益</th></tr></thead><tbody>' + uRows + '</tbody>' + uFoot + '</table></div></div>' +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜買賣交易明細（' + acc.trades.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" data-add-trade-acc="' + esc(name) + '">＋本戶新增交易</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>買進價</th><th>賣出價</th><th>張數</th><th>買手續費</th><th>賣手續費</th><th>證交稅</th><th>買進交割</th><th>買進日</th><th>賣出交割</th><th>損益</th><th>操作</th></tr></thead><tbody>' + tRows + '</tbody>' + tMoreRows + '</table></div>' + tMoreBtn + '</div>' +
@@ -1639,6 +1642,7 @@ function renderDividendView(){
 }
 
 function renderAll(){
+  document.body.setAttribute('data-tab', uiState.tab);
   updateFileButtons();
   var main = document.getElementById('appMain');
   document.querySelectorAll('.tab-btn[data-tab]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === uiState.tab); });
