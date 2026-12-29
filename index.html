@@ -253,7 +253,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .wrap{display:block!important;gap:0!important;max-width:none!important;}
   .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide,.hero-btns{display:none!important;}
   .print-only{display:block!important;}
-  .trade-more{display:table-row-group!important;}
+  .trade-more,.cash-more{display:table-row-group!important;}
   .banner-box{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:0 0 5px!important;margin-bottom:6px!important;border:0!important;border-bottom:1.5px solid #dfd6c6!important;background:transparent!important;box-shadow:none!important;break-inside:avoid;}
   .hero-left{padding:0!important;gap:2px!important;max-width:none!important;}
   .hero-h1{font-size:20px!important;line-height:1.1!important;}
@@ -366,7 +366,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v41</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v42</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -444,7 +444,8 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
       <div class="field"><label>帳戶</label><select id="cmAccount"></select></div>
       <div class="field"><label>項目（股息／本金／挪用／存入等）</label><input id="cmItem" placeholder="例：台積電現金股利" /></div>
       <div class="field"><label>金額（正數存入／負數支用）</label><input id="cmAmount" type="number" step="1" placeholder="0" /></div>
-      <div class="field"><label>日期／備註</label><input id="cmNote" placeholder="例：2026/12/21 匯入玉山" /></div>
+      <div class="field"><label>日期</label><input id="cmDate" type="date" /></div>
+      <div class="field"><label>備註</label><input id="cmNote" placeholder="例：匯入玉山" /></div>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn" id="btnCancelCash">取消</button>
@@ -473,7 +474,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v41';
+var APP_VERSION = 'v42';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -520,7 +521,8 @@ var uiState = {
   editTradeCtx: null, // {account, idx}
   taxRate: 0.003,
   includeKaixian: false,
-  showAllTrades: {} // {帳戶:true} 展開以前的交易
+  showAllTrades: {}, // {帳戶:true} 展開以前的交易
+  showAllCash: {} // {帳戶:true} 展開以前的流水
 };
 
 function loadData(){
@@ -1548,18 +1550,52 @@ function renderAccountsView(){
       (showAllTrades ? '收合以前的交易' : '展開以前的 ' + (sortedTrades.length - 10) + ' 筆') + '</button></div>'
     : '';
 
-  // 3. Cashflows table
-  var cRows = acc.cashflows.length ? acc.cashflows.map(function(cf, idx){
-    return '<tr><td class="left">' + esc(cf.item) + '</td><td class="' + pnlCls(cf.amount) + '">' + (cf.amount>0?'+':'') + fmtInt(cf.amount) + '</td><td class="left">' + esc(cf.note||'') + '</td>' +
-      '<td><button type="button" class="btn btn-sm btn-danger" data-del-cash="' + idx + '">刪</button></td></tr>';
-  }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px">本戶尚無資金／股利流水</td></tr>';
+  // 3. Cashflows table：日期｜項目｜收入｜支出｜餘額，新日期在上面，預覽最後 10 筆
+  var cfDateOf = function(cf){
+    var m = String(cf.note || '').match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    return m ? (m[1] + '/' + String(m[2]).padStart(2,'0') + '/' + String(m[3]).padStart(2,'0')) : '';
+  };
+  var cfMemoOf = function(cf){
+    return String(cf.note || '').replace(/^\s*\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}\s*/, '');
+  };
+  var cfSorted = acc.cashflows.map(function(cf, idx){ return { cf: cf, idx: idx, date: cfDateOf(cf) }; })
+    .sort(function(a, b){
+      if(a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if(a.date && !b.date) return 1;
+      if(!a.date && b.date) return -1;
+      return a.idx - b.idx;
+    });
+  var cfBal = 0;
+  cfSorted.forEach(function(x){ cfBal += num(x.cf.amount); x.balance = cfBal; });
+  cfSorted.reverse(); // 新日期在上面
+  var cashRowHtml = function(x){
+    var amt = num(x.cf.amount);
+    return '<tr><td>' + esc(x.date || '—') + '</td><td class="left"><b>' + esc(x.cf.item) + '</b></td>' +
+      '<td class="pos">' + (amt > 0 ? fmtInt(amt) : '—') + '</td>' +
+      '<td class="neg">' + (amt < 0 ? fmtInt(-amt) : '—') + '</td>' +
+      '<td><b>' + fmtInt(x.balance) + '</b></td>' +
+      '<td class="left">' + esc(cfMemoOf(x.cf)) + '</td>' +
+      '<td><button type="button" class="btn btn-sm btn-danger" data-del-cash="' + x.idx + '">刪</button></td></tr>';
+  };
+  var showAllCash = !!uiState.showAllCash[name];
+  var cRows = cfSorted.length
+    ? cfSorted.slice(0, 10).map(cashRowHtml).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px">本戶尚無資金／股利流水</td></tr>';
+  var cMoreRows = cfSorted.length > 10
+    ? '<tbody class="cash-more" style="display:' + (showAllCash ? 'table-row-group' : 'none') + '">' +
+      cfSorted.slice(10).map(cashRowHtml).join('') + '</tbody>'
+    : '';
+  var cMoreBtn = cfSorted.length > 10
+    ? '<div class="print-hide" style="text-align:center;padding:8px 0 2px"><button type="button" class="btn btn-sm" data-toggle-cash="1">' +
+      (showAllCash ? '收合以前的流水' : '展開以前的 ' + (cfSorted.length - 10) + ' 筆') + '</button></div>'
+    : '';
 
   return '<div class="card">' + pills + '</div>' + kpis + spHtml +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜未賣庫存</h2><button type="button" class="btn btn-sm" data-clear-targets="1">清空試算價</button></div><div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>平均價</th><th>庫存</th><th>買進成本</th><th>想賣價格</th><th>預估賣出價金</th><th>損益</th></tr></thead><tbody>' + uRows + '</tbody>' + uFoot + '</table></div></div>' +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜買賣交易明細（' + acc.trades.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" data-add-trade-acc="' + esc(name) + '">＋本戶新增交易</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>買進價</th><th>賣出價</th><th>張數</th><th>買手續費</th><th>賣手續費</th><th>證交稅</th><th>買進交割</th><th>買進日</th><th>賣出交割</th><th>損益</th><th>操作</th></tr></thead><tbody>' + tRows + '</tbody>' + tMoreRows + '</table></div>' + tMoreBtn + '</div>' +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜' + (name==='愷嫻'?'股息／歷年股利流水':'資金／股利流水') + '（' + acc.cashflows.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" id="btnAddCash">＋新增流水</button></div>' +
-      '<div class="table-wrap"><table style="min-width:460px"><thead><tr><th class="left">項目</th><th>金額</th><th class="left">日期／備註</th><th>操作</th></tr></thead><tbody>' + cRows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table style="min-width:560px"><thead><tr><th>日期</th><th class="left">項目</th><th>收入</th><th>支出</th><th>餘額</th><th class="left">備註</th><th>操作</th></tr></thead><tbody>' + cRows + '</tbody>' + cMoreRows + '</table></div>' + cMoreBtn + '</div>';
 }
 
 function renderDividendView(){
@@ -1626,6 +1662,7 @@ document.getElementById('appMain').addEventListener('click', function(e){
     if(idx >= 0) DATA.pinnedStocks.splice(idx, 1); else DATA.pinnedStocks.unshift(st);
     saveData(); renderAll(); return;
   }
+  if(e.target.closest('[data-toggle-cash]')){ uiState.showAllCash[uiState.activeAccount] = !uiState.showAllCash[uiState.activeAccount]; renderAll(); return; }
   if(e.target.closest('[data-toggle-trades]')){ uiState.showAllTrades[uiState.activeAccount] = !uiState.showAllTrades[uiState.activeAccount]; renderAll(); return; }
   var addAcc = e.target.closest('[data-add-trade-acc]');
   if(addAcc){ openTradeModal(addAcc.getAttribute('data-add-trade-acc'), null); return; }
@@ -1775,7 +1812,8 @@ function openCashModal(accName){
   document.getElementById('cmAccount').innerHTML = ACCOUNTS.map(function(n){ return '<option value="' + esc(n) + '"' + (n===accName?' selected':'') + '>' + esc(n) + '</option>'; }).join('');
   document.getElementById('cmItem').value = '';
   document.getElementById('cmAmount').value = '';
-  document.getElementById('cmNote').value = todayISO().replace(/-/g,'/');
+  document.getElementById('cmDate').value = todayISO();
+  document.getElementById('cmNote').value = '';
   document.getElementById('cashModal').classList.add('open');
 }
 function closeCashModal(){ document.getElementById('cashModal').classList.remove('open'); }
@@ -1785,7 +1823,9 @@ document.getElementById('btnSubmitCash').addEventListener('click', function(){
   var accName = document.getElementById('cmAccount').value;
   var item = document.getElementById('cmItem').value.trim() || '資金異動';
   var amount = num(document.getElementById('cmAmount').value);
-  var note = document.getElementById('cmNote').value.trim();
+  var memo = document.getElementById('cmNote').value.trim();
+  var cDate = document.getElementById('cmDate').value || todayISO();
+  var note = cDate.replace(/-/g,'/') + (memo ? ' ' + memo : '');
   DATA.accounts[accName].cashflows.push({ id: uid(), item: item, amount: Math.round(amount), note: note });
   DATA.hasData = true;
   saveData(); closeCashModal(); renderAll();
