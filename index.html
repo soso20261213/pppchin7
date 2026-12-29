@@ -366,7 +366,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v42</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v43</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -474,7 +474,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v42';
+var APP_VERSION = 'v43';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1558,19 +1558,25 @@ function renderAccountsView(){
   var cfMemoOf = function(cf){
     return String(cf.note || '').replace(/^\s*\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}\s*/, '');
   };
-  var cfSorted = acc.cashflows.map(function(cf, idx){ return { cf: cf, idx: idx, date: cfDateOf(cf) }; })
-    .sort(function(a, b){
-      if(a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
-      if(a.date && !b.date) return 1;
-      if(!a.date && b.date) return -1;
-      return a.idx - b.idx;
-    });
+  var cfLastDate = '';
+  var cfEntries = acc.cashflows.map(function(cf, idx){
+    var d = cfDateOf(cf);
+    if(d) cfLastDate = d;
+    return { cf: cf, idx: idx, date: d, effDate: d || cfLastDate };
+  });
+  var cfFirstDate = '';
+  for(var ci2 = 0; ci2 < cfEntries.length; ci2++){ if(cfEntries[ci2].date){ cfFirstDate = cfEntries[ci2].date; break; } }
+  cfEntries.forEach(function(x){ if(!x.effDate) x.effDate = cfFirstDate; });
+  var cfSorted = cfEntries.slice().sort(function(a, b){
+    if(a.effDate !== b.effDate) return a.effDate < b.effDate ? -1 : 1;
+    return a.idx - b.idx;
+  });
   var cfBal = 0;
   cfSorted.forEach(function(x){ cfBal += num(x.cf.amount); x.balance = cfBal; });
   cfSorted.reverse(); // 新日期在上面
   var cashRowHtml = function(x){
     var amt = num(x.cf.amount);
-    return '<tr><td>' + esc(x.date || '—') + '</td><td class="left"><b>' + esc(x.cf.item) + '</b></td>' +
+    return '<tr><td>' + (x.idx + 1) + '</td><td>' + esc(x.date || '—') + '</td><td class="left"><b>' + esc(x.cf.item) + '</b></td>' +
       '<td class="pos">' + (amt > 0 ? fmtInt(amt) : '—') + '</td>' +
       '<td class="neg">' + (amt < 0 ? fmtInt(-amt) : '—') + '</td>' +
       '<td><b>' + fmtInt(x.balance) + '</b></td>' +
@@ -1580,7 +1586,7 @@ function renderAccountsView(){
   var showAllCash = !!uiState.showAllCash[name];
   var cRows = cfSorted.length
     ? cfSorted.slice(0, 10).map(cashRowHtml).join('')
-    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px">本戶尚無資金／股利流水</td></tr>';
+    : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:12px">本戶尚無資金／股利流水</td></tr>';
   var cMoreRows = cfSorted.length > 10
     ? '<tbody class="cash-more" style="display:' + (showAllCash ? 'table-row-group' : 'none') + '">' +
       cfSorted.slice(10).map(cashRowHtml).join('') + '</tbody>'
@@ -1595,7 +1601,7 @@ function renderAccountsView(){
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜買賣交易明細（' + acc.trades.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" data-add-trade-acc="' + esc(name) + '">＋本戶新增交易</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>買進價</th><th>賣出價</th><th>張數</th><th>買手續費</th><th>賣手續費</th><th>證交稅</th><th>買進交割</th><th>買進日</th><th>賣出交割</th><th>損益</th><th>操作</th></tr></thead><tbody>' + tRows + '</tbody>' + tMoreRows + '</table></div>' + tMoreBtn + '</div>' +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜' + (name==='愷嫻'?'股息／歷年股利流水':'資金／股利流水') + '（' + acc.cashflows.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" id="btnAddCash">＋新增流水</button></div>' +
-      '<div class="table-wrap"><table style="min-width:560px"><thead><tr><th>日期</th><th class="left">項目</th><th>收入</th><th>支出</th><th>餘額</th><th class="left">備註</th><th>操作</th></tr></thead><tbody>' + cRows + '</tbody>' + cMoreRows + '</table></div>' + cMoreBtn + '</div>';
+      '<div class="table-wrap"><table style="min-width:560px"><thead><tr><th>序號</th><th>日期</th><th class="left">項目</th><th>收入</th><th>支出</th><th>餘額</th><th class="left">備註</th><th>操作</th></tr></thead><tbody>' + cRows + '</tbody>' + cMoreRows + '</table></div>' + cMoreBtn + '</div>';
 }
 
 function renderDividendView(){
