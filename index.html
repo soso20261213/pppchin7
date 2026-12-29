@@ -248,8 +248,17 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 @media (max-width:600px){.sync-grid{grid-template-columns:1fr;}}
 
 @page{size:A4 portrait;margin:10mm;}
+@page{size:A4 landscape;margin:8mm;}
 @media print{
   body{background:#fff;padding:0;}
+  .table-wrap{overflow:visible!important;border:0!important;}
+  table{min-width:0!important;width:100%!important;font-size:10.5px!important;}
+  th,td{padding:3px 4px!important;}
+  body[data-tab="accounts"] .card table th:last-child,body[data-tab="accounts"] .card table td:last-child{display:none!important;}
+  .price-inp{width:52px!important;border:0!important;background:transparent!important;font-size:10.5px!important;padding:0!important;}
+  .card{padding:8px!important;margin-bottom:8px!important;}
+  .kpi-grid{gap:6px!important;}
+  .kpi{padding:6px 8px!important;}
   .wrap{display:block!important;gap:0!important;max-width:none!important;}
   .brand-bar,.file-actions,.tabs,#toast,.modal-bg,.btn,#btnOpenAdd,#xian-gate,#xian-gate-lock,.scope-toggle,.acc-pill.excluded,.print-hide,.hero-btns{display:none!important;}
   .print-only{display:block!important;}
@@ -368,7 +377,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v44</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v45</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -476,7 +485,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v44';
+var APP_VERSION = 'v45';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
