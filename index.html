@@ -365,7 +365,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v38</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v39</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -472,7 +472,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v38';
+var APP_VERSION = 'v39';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -592,6 +592,23 @@ function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/
 function todayISO(){
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function fileStamp(){
+  var d = new Date();
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0');
+}
+window.addEventListener('beforeprint', function(){
+  if(document.title === '丸股票') document.title = '丸股票_列印_' + fileStamp();
+});
+window.addEventListener('afterprint', function(){
+  if(document.title.indexOf('丸股票_列印_') === 0) document.title = '丸股票';
+});
+function printWithFileName(){
+  var oldTitle = document.title;
+  document.title = '丸股票_列印_' + fileStamp();
+  var restore = function(){ document.title = oldTitle; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  window.print();
 }
 function nowStamp(){
   var d = new Date();
@@ -1063,7 +1080,7 @@ async function bindLocalExcel(){
 function exportExcelDownload(){
   if(!window.XLSX){ toast('SheetJS 尚未載入'); return; }
   var wb = buildWorkbook();
-  var fname = '現股明細_丸股票匯出_' + todayISO().replace(/-/g,'') + '.xlsx';
+  var fname = '現股明細_丸股票匯出_' + fileStamp() + '.xlsx';
   XLSX.writeFile(wb, fname);
   toast('已另存為純數值報表新檔，不會覆蓋您的原始公式 Excel：' + fname);
 }
@@ -1071,7 +1088,7 @@ function exportExcelDownload(){
 function exportJsonBackup(){
   var blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json;charset=utf-8' });
   var url = URL.createObjectURL(blob);
-  var a = document.createElement('a'); a.href = url; a.download = '丸股票備份_' + todayISO().replace(/-/g,'') + '.json';
+  var a = document.createElement('a'); a.href = url; a.download = '丸股票備份_' + fileStamp() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
   toast('已匯出 JSON 備份');
@@ -1212,7 +1229,7 @@ function exportAuditHtml(){
   var outHtml = '<!doctype html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8" />\n' +
     '<meta name="viewport" content="width=device-width,initial-scale=1" />\n' +
     '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet" />\n' +
-    '<title>丸股票・核對報表（' + esc(dKey) + '）</title>\n' +
+    '<title>丸股票_核對報表_' + esc(fileStamp()) + '</title>\n' +
     '<style>\n' +
     '*{box-sizing:border-box;}\n' +
     'body{margin:0;padding:16px;background:#f6f2e8;color:#3d352d;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;line-height:1.4;font-size:12.5px;}\n' +
@@ -1286,7 +1303,7 @@ function exportAuditHtml(){
     '</details>\n' +
     '</div>\n</body>\n</html>';
 
-  var fname = '丸股票_核對報表_' + dKey + '.html';
+  var fname = '丸股票_核對報表_' + fileStamp() + '.html';
   var blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a'); a.href = url; a.download = fname;
@@ -2078,8 +2095,8 @@ document.getElementById('chkIncludeKaixian').addEventListener('change', function
   uiState.includeKaixian = !!e.target.checked;
   renderAll();
 });
-document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
-document.getElementById('heroPrintBtn').addEventListener('click', function(){ window.print(); });
+document.getElementById('btnPrint').addEventListener('click', printWithFileName);
+document.getElementById('heroPrintBtn').addEventListener('click', printWithFileName);
 document.getElementById('heroAddBtn').addEventListener('click', function(){ openTradeModal(uiState.activeAccount, null); });
 (function(){
   var hr = new Date().getHours();
