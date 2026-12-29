@@ -265,6 +265,11 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   .trade-more,.cash-more{display:table-row-group!important;}
   .acc-pills,.print-hide-col{display:none!important;}
   body[data-tab="accounts"] .hero-meta,body[data-tab="accounts"] .hero-dotline{display:none!important;}
+  body[data-tab="accounts"] #appMain .card,body[data-tab="accounts"] #appMain .kpi-grid,body[data-tab="accounts"] #appMain .special-grid{display:none!important;}
+  #printAccSection{display:block!important;}
+  .print-acc-block{page-break-inside:auto;margin-bottom:14px;}
+  .print-acc-block h3{margin:10px 0 4px;font-size:13px;break-after:avoid;}
+  .print-acc-block h2{margin:6px 0 4px;font-size:15px;break-after:avoid;}
   .banner-box{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:0 0 5px!important;margin-bottom:6px!important;border:0!important;border-bottom:1.5px solid #dfd6c6!important;background:transparent!important;box-shadow:none!important;break-inside:avoid;}
   .hero-left{padding:0!important;gap:2px!important;max-width:none!important;}
   .hero-h1{font-size:20px!important;line-height:1.1!important;}
@@ -377,7 +382,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v46</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v47</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -485,7 +490,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v46';
+var APP_VERSION = 'v47';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -533,7 +538,9 @@ var uiState = {
   taxRate: 0.003,
   includeKaixian: false,
   showAllTrades: {}, // {帳戶:true} 展開以前的交易
-  showAllCash: {} // {帳戶:true} 展開以前的流水
+  showAllCash: {}, // {帳戶:true} 展開以前的流水
+  printAccs: {}, // {帳戶:false} 列印取消勾選，預設全選
+  printItems: { kpi:true, unsold:true, trades:true, cash:true } // 列印項目預設全選
 };
 
 function loadData(){
@@ -613,8 +620,11 @@ function fileStamp(){
   return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0');
 }
 function printFileName(){
-  var who = uiState.tab === 'accounts' ? String(uiState.activeAccount || '').replace(/\s+/g, '')
-    : (uiState.tab === 'dividend' ? '除權息試算' : '總覽');
+  var who;
+  if(uiState.tab === 'accounts'){
+    var sel = ACCOUNTS.filter(function(n){ return uiState.printAccs[n] !== false; });
+    who = sel.length === 1 ? sel[0].replace(/\s+/g, '') : (sel.length === ACCOUNTS.length ? '九大帳戶' : '帳戶明細');
+  } else who = uiState.tab === 'dividend' ? '除權息試算' : '總覽';
   return who + '丸股票' + fileStamp();
 }
 window.addEventListener('beforeprint', function(){
@@ -1466,6 +1476,61 @@ function renderDashboard(){
   return kpis + pills + mergedCard + printSection;
 }
 
+
+function buildPrintAccounts(stats){
+  var items = uiState.printItems;
+  var sel = ACCOUNTS.filter(function(n){ return uiState.printAccs[n] !== false; });
+  if(!sel.length) return '<p>未勾選任何帳戶</p>';
+  return sel.map(function(n){
+    var acc = DATA.accounts[n], st = stats.accStats[n], out = '<div class="print-acc-block">';
+    out += '<h2>' + esc(n) + '・丸股票（' + todayISO().replace(/-/g,'/') + '）</h2>';
+    if(items.kpi){
+      out += '<div>' + (st.isMain ? '歷年股利／原餘 ' + fmtInt(st.origFund) + '｜自備淨投入 ' + fmtInt(st.selfNetInvest)
+        : '原餘 ' + fmtInt(st.origFund) + '｜剩餘可用 ' + fmtInt(st.remainCash)) +
+        '｜未賣庫存 ' + fmtNum(st.unsoldLots,3) + ' 張（投入 ' + fmtInt(Math.abs(st.unsoldCostNeg)) + '）' +
+        '｜已實現損益 ' + (st.realizedPnl>0?'+':'') + fmtInt(st.realizedPnl) + '</div>';
+    }
+    if(items.unsold){
+      var u = st.unsoldRows.length ? st.unsoldRows.map(function(r){
+        return '<tr><td class="left"><b>' + esc(r.stock) + '</b></td><td>' + fmtNum(r.avgPrice,2) + '</td><td>' + fmtNum(r.lots,3) + '</td><td>' + fmtInt(Math.abs(r.costNeg)) + '</td></tr>';
+      }).join('') : '<tr><td colspan="4">目前無未賣庫存</td></tr>';
+      out += '<h3>' + esc(n) + '｜未賣庫存</h3><table><thead><tr><th class="left">股票</th><th>平均價</th><th>庫存</th><th>買進成本</th></tr></thead><tbody>' + u + '</tbody></table>';
+    }
+    if(items.trades){
+      var sorted = acc.trades.map(function(t, idx){ return { t:t, idx:idx }; }).sort(function(a,b){
+        var da = String(a.t.buyDate||'').replace(/\D/g,''), db = String(b.t.buyDate||'').replace(/\D/g,'');
+        if(da !== db) return db < da ? -1 : 1;
+        return b.idx - a.idx;
+      });
+      var tr = sorted.length ? sorted.map(function(x){
+        var t = x.t, sold = hasNum(t.sellPrice) && num(t.sellPrice) > 0;
+        return '<tr><td class="left"><b>' + esc(t.stock) + '</b></td><td>' + fmtNum(t.buyPrice,2) + '</td><td>' + (sold?fmtNum(t.sellPrice,2):'未賣') + '</td><td>' + fmtNum(t.lots,3) + '</td><td>' + fmtInt(t.buySettle) + '</td><td>' + esc(t.buyDate||'') + '</td><td>' + (sold?fmtInt(t.sellSettle):'—') + '</td><td>' + (sold?((t.pnl>0?'+':'')+fmtInt(t.pnl)):'—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="8">尚無交易明細</td></tr>';
+      out += '<h3>' + esc(n) + '｜買賣交易明細（' + acc.trades.length + ' 筆）</h3><table><thead><tr><th class="left">股票</th><th>買進價</th><th>賣出價</th><th>張數</th><th>買進交割</th><th>買進日</th><th>賣出交割</th><th>損益</th></tr></thead><tbody>' + tr + '</tbody></table>';
+    }
+    if(items.cash){
+      var last = '';
+      var entries = acc.cashflows.map(function(cf, idx){
+        var m = String(cf.note||'').match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+        var d = m ? (m[1] + '/' + String(m[2]).padStart(2,'0') + '/' + String(m[3]).padStart(2,'0')) : '';
+        if(d) last = d;
+        return { cf:cf, idx:idx, date:d, eff:d || last, memo:String(cf.note||'').replace(/^\s*\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}\s*/,'') };
+      });
+      var first = '';
+      for(var i=0;i<entries.length;i++){ if(entries[i].date){ first = entries[i].date; break; } }
+      entries.forEach(function(x){ if(!x.eff) x.eff = first; });
+      var cs = entries.slice().sort(function(a,b){ return a.eff !== b.eff ? (a.eff < b.eff ? -1 : 1) : a.idx - b.idx; });
+      var bal = 0; cs.forEach(function(x){ bal += num(x.cf.amount); x.balance = bal; });
+      cs.reverse();
+      var cr = cs.length ? cs.map(function(x){
+        var amt = num(x.cf.amount);
+        return '<tr><td>' + (x.idx+1) + '</td><td>' + esc(x.date||'—') + '</td><td class="left"><b>' + esc(x.cf.item) + '</b></td><td>' + (amt>0?fmtInt(amt):'—') + '</td><td>' + (amt<0?fmtInt(-amt):'—') + '</td><td><b>' + fmtInt(x.balance) + '</b></td><td class="left">' + esc(x.memo) + '</td></tr>';
+      }).join('') : '<tr><td colspan="7">尚無流水</td></tr>';
+      out += '<h3>' + esc(n) + '｜資金／股利流水（' + acc.cashflows.length + ' 筆）</h3><table><thead><tr><th>序號</th><th>日期</th><th class="left">項目</th><th>收入</th><th>支出</th><th>餘額</th><th class="left">備註</th></tr></thead><tbody>' + cr + '</tbody></table>';
+    }
+    return out + '</div>';
+  }).join('');
+}
 function renderAccountsView(){
   var stats = computeAllStats();
   var name = uiState.activeAccount;
@@ -1607,8 +1672,17 @@ function renderAccountsView(){
       (showAllCash ? '收合以前的流水' : '展開以前的 ' + (cfSorted.length - 10) + ' 筆') + '</button></div>'
     : '';
 
-  return '<div class="card print-hide">' + pills + '</div>' +
-    '<h2 class="print-only" style="margin:6px 0 8px;font-size:15px;font-weight:900;color:#231e1a">' + esc(name) + '・丸股票（' + todayISO().replace(/-/g,'/') + '）</h2>' + kpis + spHtml +
+  var printPick = '<div class="card print-hide" style="padding:8px 12px">' +
+    '<div style="font-weight:800;margin-bottom:4px">列印勾選（預設全選，取消勾勾就不印）</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:4px 12px">' + ACCOUNTS.map(function(n){
+      return '<label><input type="checkbox" data-print-acc="' + esc(n) + '"' + (uiState.printAccs[n] !== false ? ' checked' : '') + ' /> ' + esc(n) + '</label>';
+    }).join('') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span style="font-weight:700">列印項目：</span>' +
+    [['kpi','帳戶概況'],['unsold','未賣庫存'],['trades','買賣交易明細'],['cash','資金／股利流水']].map(function(it){
+      return '<label><input type="checkbox" data-print-item="' + it[0] + '"' + (uiState.printItems[it[0]] ? ' checked' : '') + ' /> ' + it[1] + '</label>';
+    }).join('') + '</div></div>';
+  return '<div class="card print-hide">' + pills + '</div>' + printPick +
+    '<section id="printAccSection" class="print-only">' + buildPrintAccounts(stats) + '</section>' + kpis + spHtml +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜未賣庫存</h2><button type="button" class="btn btn-sm" data-clear-targets="1">清空試算價</button></div><div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>平均價</th><th>庫存</th><th>買進成本</th><th>想賣價格</th><th>預估賣出價金</th><th>損益</th></tr></thead><tbody>' + uRows + '</tbody>' + uFoot + '</table></div></div>' +
     '<div class="card"><div class="card-head"><h2 class="card-title">' + esc(name) + '｜買賣交易明細（' + acc.trades.length + ' 筆）</h2><button type="button" class="btn btn-sm btn-primary" data-add-trade-acc="' + esc(name) + '">＋本戶新增交易</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th class="left">股票</th><th>買進價</th><th>賣出價</th><th>張數</th><th class="print-hide-col">買手續費</th><th class="print-hide-col">賣手續費</th><th class="print-hide-col">證交稅</th><th>買進交割</th><th>買進日</th><th>賣出交割</th><th>損益</th><th>操作</th></tr></thead><tbody>' + tRows + '</tbody>' + tMoreRows + '</table></div>' + tMoreBtn + '</div>' +
@@ -1710,6 +1784,16 @@ document.getElementById('appMain').addEventListener('click', function(e){
 });
 
 document.getElementById('appMain').addEventListener('change', function(e){
+  if(e.target.matches('[data-print-acc]')){
+    uiState.printAccs[e.target.getAttribute('data-print-acc')] = e.target.checked;
+    var ps = document.getElementById('printAccSection'); if(ps) ps.innerHTML = buildPrintAccounts(computeAllStats());
+    return;
+  }
+  if(e.target.matches('[data-print-item]')){
+    uiState.printItems[e.target.getAttribute('data-print-item')] = e.target.checked;
+    var ps2 = document.getElementById('printAccSection'); if(ps2) ps2.innerHTML = buildPrintAccounts(computeAllStats());
+    return;
+  }
   if(e.target.matches('[data-target-stock]')){
     var st = e.target.getAttribute('data-target-stock');
     var v = e.target.value.trim();
