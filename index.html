@@ -399,7 +399,7 @@ tr.trade-held td{background:#fff6df;}
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v51</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v52</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -508,7 +508,7 @@ tr.trade-held td{background:#fff6df;}
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v51';
+var APP_VERSION = 'v52';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -1617,7 +1617,7 @@ function renderAccountsView(){
     ? '<tfoot><tr style="background:var(--tray);font-weight:800"><td class="left" colspan="2">合計（' + st.unsoldRows.length + ' 檔）</td><td>' + fmtNum(st.unsoldLots,3) + '</td><td>' + fmtInt(Math.abs(st.unsoldCostNeg)) + '</td><td>' + (uPricedCount>0?('已填 ' + uPricedCount + ' 檔'):'—') + '</td><td>' + (uPricedCount>0?fmtInt(uEstProcSum):'—') + '</td><td class="' + (uPricedCount>0?pnlCls(uEstPnlSum):'') + '">' + (uPricedCount>0?fmtPnlWithPct(uEstPnlSum, uPricedCostAbs):'—') + '</td></tr></tfoot>'
     : '';
 
-  // 2. Trades table：未完成一律全部顯示不收合；已完成才收合。已完成=已賣出且該股在本戶已無庫存（整檔出清）；還留有庫存的股票，賣出的那幾筆也算未完成、跟著顯示。列印全印
+  // 2. Trades table：以單筆交易為準。未賣的一律顯示不收合；賣出的若同一筆買進還剩餘張數（同股同買進日同買進價的未賣列，或部分賣出拆出的剩餘列），該單筆標記還剩X張且不收合；單子本身已清空的照常收合，即使該股另有其他序列的庫存（例：尼克森剩的是另外一列）。列印全印
   var tradeRowHtml = function(t, idx, heldLots){
     var sold = hasNum(t.sellPrice) && num(t.sellPrice) > 0;
     var stillHeld = sold && num(heldLots) > 0.0000001;
@@ -1634,13 +1634,23 @@ function renderAccountsView(){
   });
   var showAllTrades = !!uiState.showAllTrades[name];
   var isSoldTrade = function(x){ return hasNum(x.t.sellPrice) && num(x.t.sellPrice) > 0; };
-  var heldLotsByStock = {};
-  sortedTrades.forEach(function(x){ if(!isSoldTrade(x)) heldLotsByStock[x.t.stock] = (heldLotsByStock[x.t.stock] || 0) + num(x.t.lots); });
-  var isDoneTrade = function(x){ return isSoldTrade(x) && !(heldLotsByStock[x.t.stock] > 0.0000001); };
+  var remainByIdx = {};
+  sortedTrades.forEach(function(x){
+    if(!isSoldTrade(x)){ remainByIdx[x.idx] = 0; return; }
+    var sum = 0;
+    sortedTrades.forEach(function(y){
+      if(isSoldTrade(y) || y.t.stock !== x.t.stock) return;
+      var sameSplit = x.t.splitGroup && y.t.splitGroup && x.t.splitGroup === y.t.splitGroup;
+      var sameBuy = String(y.t.buyDate || '').replace(/\D/g, '') === String(x.t.buyDate || '').replace(/\D/g, '') && Math.abs(num(y.t.buyPrice) - num(x.t.buyPrice)) < 0.0001;
+      if(sameSplit || sameBuy) sum += num(y.t.lots);
+    });
+    remainByIdx[x.idx] = sum;
+  });
+  var isDoneTrade = function(x){ return isSoldTrade(x) && !(remainByIdx[x.idx] > 0.0000001); };
   var openTrades = sortedTrades.filter(function(x){ return !isDoneTrade(x); });
   var doneTrades = sortedTrades.filter(isDoneTrade);
   var tRows = openTrades.length
-    ? openTrades.map(function(x){ return tradeRowHtml(x.t, x.idx, heldLotsByStock[x.t.stock]); }).join('')
+    ? openTrades.map(function(x){ return tradeRowHtml(x.t, x.idx, remainByIdx[x.idx]); }).join('')
     : '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:12px">' + (sortedTrades.length ? '目前無未完成交易' : '本戶尚無交易明細') + '</td></tr>';
   var tMoreRows = doneTrades.length
     ? '<tbody class="trade-more" style="display:' + (showAllTrades ? 'table-row-group' : 'none') + '">' +
@@ -1946,7 +1956,7 @@ document.getElementById('btnSubmitTrade').addEventListener('click', function(){
   var buyDate = (document.getElementById('tmDate').value||todayISO()).replace(/-/g,'/');
   var mkRec = function(x){ return { id: uid(), stock: stock, buyPrice: x.buyPrice, sellPrice: x.sellPrice, lots: x.lots, buyFee: x.buyFee, sellFee: x.sellFee, tax: x.tax, buySettle: x.buySettle, buyDate: buyDate, sellSettle: x.sellSettle, pnl: x.pnl }; };
   var recs = [mkRec(split.sold)];
-  if(split.isPartial) recs.push(mkRec(split.remain));
+  if(split.isPartial){ recs.push(mkRec(split.remain)); var splitGid = uid(); recs.forEach(function(r){ r.splitGroup = splitGid; }); }
   if(uiState.editTradeCtx){
     var old = DATA.accounts[uiState.editTradeCtx.account].trades;
     if(uiState.editTradeCtx.account === accName) old.splice.apply(old, [uiState.editTradeCtx.idx, 1].concat(recs));
