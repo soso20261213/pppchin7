@@ -174,6 +174,20 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 .field input,.field select,.field textarea{height:42px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:#fffdf8;color:var(--ink);font-size:16px;font-family:inherit;}
 .field textarea{height:68px;padding:8px 10px;}
 .field input:focus,.field select:focus{outline:none;border-color:var(--red);}
+/* 輸入顏色區分：藍=基本資料、紅=買進、綠=賣出、灰=其他設定，避免打錯格 */
+.field-base label{color:#2f5d7d;}
+.field-base input,.field-base select{background:#eef3f8;border-color:#a9c2d8;}
+.field-base input:focus,.field-base select:focus{border-color:#2f5d7d;}
+.field-buy label{color:#b83227;}
+.field-buy input{background:#fdf0ec;border-color:#e0a196;}
+.field-buy input:focus{border-color:#b83227;}
+.field-sell label{color:#1e7a4f;}
+.field-sell input{background:#ecf6f0;border-color:#93c7a9;}
+.field-sell input:focus{border-color:#1e7a4f;}
+.field-sell .seg{border-color:#93c7a9;}
+.field-sell .seg button.on{background:#1e7a4f;}
+.field-misc label{color:#6b5d4f;}
+.field-misc input{background:#f5f1e8;border-color:#cfc2ab;}
 .seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;height:42px;}
 .seg button{flex:1;border:0;background:var(--tray);color:#544738;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;}
 .seg button.on{background:var(--red);color:#fffdf8;}
@@ -382,7 +396,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v49</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v50</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -430,15 +444,15 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
   <div class="modal">
     <h3><span id="tradeModalTitle">＋登錄新交易</span><button type="button" class="btn btn-sm" id="btnCloseTrade">關閉</button></h3>
     <div class="form-grid">
-      <div class="field"><label>帳戶</label><select id="tmAccount"></select></div>
-      <div class="field"><label>股票名稱（選既有或輸入新股）</label><input id="tmStock" list="stockDatalist" placeholder="例：台積電 / 0050" /><datalist id="stockDatalist"></datalist></div>
-      <div class="field"><label>買進價（0 = 配股）</label><input id="tmBuyPrice" type="number" step="0.01" min="0" placeholder="0" /></div>
-      <div class="field"><label>賣出價（空白 = 未賣出）</label><input id="tmSellPrice" type="number" step="0.01" min="0" placeholder="未賣出請留白" /></div>
-      <div class="field"><label>買進張數</label><input id="tmLots" type="number" step="0.001" min="0.001" value="1" /></div>
-      <div class="field"><label>賣出張數（空白 = 全部賣出）</label><input id="tmSellLots" type="number" step="0.001" min="0.001" placeholder="例：買2張只賣1張填 1" /></div>
-      <div class="field"><label>買進日期</label><input id="tmDate" type="date" /></div>
-      <div class="field"><label>手續費折數（預設 1 = 不打折）</label><input id="tmDiscount" type="number" step="0.01" min="0" max="1" value="1" /></div>
-      <div class="field"><label>證交稅率</label>
+      <div class="field field-base"><label>帳戶</label><select id="tmAccount"></select></div>
+      <div class="field field-base"><label>股票名稱（選既有或輸入新股）</label><input id="tmStock" list="stockDatalist" placeholder="例：台積電 / 0050" /><datalist id="stockDatalist"></datalist></div>
+      <div class="field field-buy"><label>買進價（0 = 配股）</label><input id="tmBuyPrice" type="number" step="0.01" min="0" placeholder="0" /></div>
+      <div class="field field-sell"><label>賣出價（空白 = 未賣出）</label><input id="tmSellPrice" type="number" step="0.01" min="0" placeholder="未賣出請留白" /></div>
+      <div class="field field-buy"><label>買進張數</label><input id="tmLots" type="number" step="0.001" min="0.001" value="1" /></div>
+      <div class="field field-sell"><label>賣出張數（空白 = 全部賣出）</label><input id="tmSellLots" type="number" step="0.001" min="0.001" placeholder="例：買2張只賣1張填 1" /></div>
+      <div class="field field-buy"><label>買進日期</label><input id="tmDate" type="date" /></div>
+      <div class="field field-misc"><label>手續費折數（預設 1 = 不打折）</label><input id="tmDiscount" type="number" step="0.01" min="0" max="1" value="1" /></div>
+      <div class="field field-sell"><label>證交稅率（賣出時課）</label>
         <div class="seg" id="tmTaxSeg">
           <button type="button" class="on" data-tax="0.003">個股 0.3%</button>
           <button type="button" data-tax="0.001">ETF 0.1%</button>
@@ -491,7 +505,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v49';
+var APP_VERSION = 'v50';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -538,7 +552,7 @@ var uiState = {
   editTradeCtx: null, // {account, idx}
   taxRate: 0.003,
   includeKaixian: false,
-  showAllTrades: {}, // {帳戶:true} 展開以前的交易
+  showAllTrades: {}, // {帳戶:true} 展開已完成交易
   showAllCash: {}, // {帳戶:true} 展開以前的流水
   printAccs: { '愷嫻': false }, // 列印預設勾選：愷嫻不勾，其餘全選
   printItems: { kpi:true, unsold:true, trades:false, cash:true } // 列印項目預設：交易明細不勾，其餘全選
@@ -1600,7 +1614,7 @@ function renderAccountsView(){
     ? '<tfoot><tr style="background:var(--tray);font-weight:800"><td class="left" colspan="2">合計（' + st.unsoldRows.length + ' 檔）</td><td>' + fmtNum(st.unsoldLots,3) + '</td><td>' + fmtInt(Math.abs(st.unsoldCostNeg)) + '</td><td>' + (uPricedCount>0?('已填 ' + uPricedCount + ' 檔'):'—') + '</td><td>' + (uPricedCount>0?fmtInt(uEstProcSum):'—') + '</td><td class="' + (uPricedCount>0?pnlCls(uEstPnlSum):'') + '">' + (uPricedCount>0?fmtPnlWithPct(uEstPnlSum, uPricedCostAbs):'—') + '</td></tr></tfoot>'
     : '';
 
-  // 2. Trades table：新日期在上面，預覽最後 10 筆，以前的先收合
+  // 2. Trades table：未完成（未賣）一律全部顯示不收合；已完成（已賣出）收合，按開才看；列印全印
   var tradeRowHtml = function(t, idx){
     var sold = hasNum(t.sellPrice) && num(t.sellPrice) > 0;
     return '<tr><td class="left"><b>' + esc(t.stock) + '</b></td><td>' + fmtNum(t.buyPrice,2) + '</td><td>' + (sold?fmtNum(t.sellPrice,2):'<span class="tag-mini">未賣</span>') + '</td>' +
@@ -1615,16 +1629,19 @@ function renderAccountsView(){
     return b.idx - a.idx;
   });
   var showAllTrades = !!uiState.showAllTrades[name];
-  var tRows = sortedTrades.length
-    ? sortedTrades.slice(0, 10).map(function(x){ return tradeRowHtml(x.t, x.idx); }).join('')
-    : '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:12px">本戶尚無交易明細</td></tr>';
-  var tMoreRows = sortedTrades.length > 10
+  var isDoneTrade = function(x){ return hasNum(x.t.sellPrice) && num(x.t.sellPrice) > 0; };
+  var openTrades = sortedTrades.filter(function(x){ return !isDoneTrade(x); });
+  var doneTrades = sortedTrades.filter(isDoneTrade);
+  var tRows = openTrades.length
+    ? openTrades.map(function(x){ return tradeRowHtml(x.t, x.idx); }).join('')
+    : '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:12px">' + (sortedTrades.length ? '目前無未完成交易' : '本戶尚無交易明細') + '</td></tr>';
+  var tMoreRows = doneTrades.length
     ? '<tbody class="trade-more" style="display:' + (showAllTrades ? 'table-row-group' : 'none') + '">' +
-      sortedTrades.slice(10).map(function(x){ return tradeRowHtml(x.t, x.idx); }).join('') + '</tbody>'
+      doneTrades.map(function(x){ return tradeRowHtml(x.t, x.idx); }).join('') + '</tbody>'
     : '';
-  var tMoreBtn = sortedTrades.length > 10
+  var tMoreBtn = doneTrades.length
     ? '<div class="print-hide" style="text-align:center;padding:8px 0 2px"><button type="button" class="btn btn-sm" data-toggle-trades="1">' +
-      (showAllTrades ? '收合以前的交易' : '展開以前的 ' + (sortedTrades.length - 10) + ' 筆') + '</button></div>'
+      (showAllTrades ? '收合已完成交易' : '展開已完成交易 ' + doneTrades.length + ' 筆') + '</button></div>'
     : '';
 
   // 3. Cashflows table：日期｜項目｜收入｜支出｜餘額，新日期在上面，預覽最後 10 筆
