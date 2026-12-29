@@ -284,7 +284,8 @@ tr.trade-held td{background:#fff6df;}
   body[data-tab="accounts"] .hero-meta,body[data-tab="accounts"] .hero-dotline{display:none!important;}
   body[data-tab="accounts"] #appMain .card,body[data-tab="accounts"] #appMain .kpi-grid,body[data-tab="accounts"] #appMain .special-grid{display:none!important;}
   #printAccSection{display:block!important;}
-  .print-acc-block{page-break-inside:auto;margin-bottom:14px;}
+  .print-acc-block{page-break-inside:auto;margin-bottom:14px;break-before:page;page-break-before:always;}
+  .print-acc-block:first-child{break-before:auto;page-break-before:auto;}
   .print-acc-block h3{margin:10px 0 4px;font-size:13px;font-weight:900;break-after:avoid;}
   .print-acc-block h2{margin:6px 0 4px;font-size:16px;font-weight:900;break-after:avoid;}
   .print-acc-block td.left b,.print-acc-table td.left b{font-weight:900;}
@@ -400,7 +401,7 @@ tr.trade-held td{background:#fff6df;}
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v54</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v55</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -509,7 +510,7 @@ tr.trade-held td{background:#fff6df;}
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v54';
+var APP_VERSION = 'v55';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
