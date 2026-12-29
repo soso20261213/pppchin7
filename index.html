@@ -382,7 +382,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v47</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v48</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -490,7 +490,7 @@ tbody tr.pinned .price-inp{background:#fffdf8;color:#3d352d;border-color:var(--g
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v47';
+var APP_VERSION = 'v48';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -539,8 +539,8 @@ var uiState = {
   includeKaixian: false,
   showAllTrades: {}, // {帳戶:true} 展開以前的交易
   showAllCash: {}, // {帳戶:true} 展開以前的流水
-  printAccs: {}, // {帳戶:false} 列印取消勾選，預設全選
-  printItems: { kpi:true, unsold:true, trades:true, cash:true } // 列印項目預設全選
+  printAccs: { '愷嫻': false }, // 列印預設勾選：愷嫻不勾，其餘全選
+  printItems: { kpi:true, unsold:true, trades:false, cash:true } // 列印項目預設：交易明細不勾，其餘全選
 };
 
 function loadData(){
@@ -623,7 +623,7 @@ function printFileName(){
   var who;
   if(uiState.tab === 'accounts'){
     var sel = ACCOUNTS.filter(function(n){ return uiState.printAccs[n] !== false; });
-    who = sel.length === 1 ? sel[0].replace(/\s+/g, '') : (sel.length === ACCOUNTS.length ? '九大帳戶' : '帳戶明細');
+    who = sel.length === 1 ? sel[0].replace(/\s+/g, '') : (sel.length === ACCOUNTS.length ? '九大帳戶' : (sel.length === 8 ? '八大帳戶' : '帳戶明細'));
   } else who = uiState.tab === 'dividend' ? '除權息試算' : '總覽';
   return who + '丸股票' + fileStamp();
 }
@@ -1673,7 +1673,7 @@ function renderAccountsView(){
     : '';
 
   var printPick = '<div class="card print-hide" style="padding:8px 12px">' +
-    '<div style="font-weight:800;margin-bottom:4px">列印勾選（預設全選，取消勾勾就不印）</div>' +
+    '<div style="font-weight:800;margin-bottom:4px">列印勾選（取消勾勾就不印）</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:4px 12px">' + ACCOUNTS.map(function(n){
       return '<label><input type="checkbox" data-print-acc="' + esc(n) + '"' + (uiState.printAccs[n] !== false ? ' checked' : '') + ' /> ' + esc(n) + '</label>';
     }).join('') + '</div>' +
