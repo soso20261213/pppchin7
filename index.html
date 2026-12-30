@@ -401,7 +401,7 @@ tr.trade-held td{background:#fff6df;}
     <div class="hero-left">
       <div class="hero-greet"><span id="heroGreet">你好</span>・丸股票 <span class="bind-badge" id="bindBadge">尚未綁定 Excel</span></div>
       <div class="hero-dotline"><span class="hero-dot"></span><span id="heroScopeLbl">現股投資組合・8 戶代管</span></div>
-      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v55</span></h1>
+      <h1 class="hero-h1"><span class="brand-ico" aria-hidden="true"><img src="icons/icon-192-v4.png" alt="丸股票" /></span><span>丸股票</span><span class="bind-badge" id="appVerBadge" style="font-size:12px;vertical-align:middle">v56</span></h1>
       <div class="hero-meta" id="heroMeta">單機離線管理・資料僅存於您的瀏覽器與本機 Excel</div>
       <div class="hero-btns">
         <button type="button" class="hero-btn-dark" id="heroAddBtn">＋ 登錄新交易</button>
@@ -441,7 +441,7 @@ tr.trade-held td{background:#fff6df;}
 
   <main id="appMain"></main>
 
-  <footer class="footer" id="appFooter">丸股票 v27｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。</footer>
+  <footer class="footer" id="appFooter">丸股票 v56｜單機離線管理・資料僅存於您的瀏覽器與本機 Excel，絕不上傳雲端。</footer>
 </div>
 
 <!-- 交易新增／編輯彈窗 -->
@@ -510,7 +510,7 @@ tr.trade-held td{background:#fff6df;}
 var SHEET_ORDER = ['總覽儀表板','公版配發試算','配發試算','愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var ACCOUNTS = ['愷嫻','學費','旅遊基金','朱一','朱二','阿瑞哥 (2)','阿瑞哥','勞保','婆婆'];
 var STORAGE_KEY = 'wanjia-stock-data-v1';
-var APP_VERSION = 'v55';
+var APP_VERSION = 'v56';
 var SELL_NET_FACTOR = 0.995575; // 1 - 0.001425 - 0.003
 function sellNetFactor(stockName){ return /^00/.test(String(stockName||'').trim()) ? 0.997575 : 0.995575; }
 function fmtPnlWithPct(pnl, costAbs){
@@ -555,6 +555,7 @@ var uiState = {
   tab: 'dash',
   activeAccount: ACCOUNTS[0],
   editTradeCtx: null, // {account, idx}
+  editCashCtx: null,  // {account, idx}
   taxRate: 0.003,
   includeKaixian: false,
   showAllTrades: {}, // {帳戶:true} 展開已完成交易
@@ -1694,7 +1695,7 @@ function renderAccountsView(){
       '<td class="neg">' + (amt < 0 ? fmtInt(-amt) : '—') + '</td>' +
       '<td><b>' + fmtInt(x.balance) + '</b></td>' +
       '<td class="left">' + esc(cfMemoOf(x.cf)) + '</td>' +
-      '<td><button type="button" class="btn btn-sm btn-danger" data-del-cash="' + x.idx + '">刪</button></td></tr>';
+      '<td><button type="button" class="btn btn-sm" data-edit-cash="' + x.idx + '">編</button> <button type="button" class="btn btn-sm btn-danger" data-del-cash="' + x.idx + '">刪</button></td></tr>';
   };
   var showAllCash = !!uiState.showAllCash[name];
   var cRows = cfSorted.length
@@ -1804,6 +1805,8 @@ document.getElementById('appMain').addEventListener('click', function(e){
     if(confirm('確定要刪除這筆交易明細嗎？')){ DATA.accounts[uiState.activeAccount].trades.splice(ti, 1); saveData(); renderAll(); toast('已刪除交易'); }
     return;
   }
+  var editC = e.target.closest('[data-edit-cash]');
+  if(editC){ openCashModal(uiState.activeAccount, parseInt(editC.getAttribute('data-edit-cash'), 10)); return; }
   var delC = e.target.closest('[data-del-cash]');
   if(delC){
     var ci = parseInt(delC.getAttribute('data-del-cash'), 10);
@@ -1816,7 +1819,7 @@ document.getElementById('appMain').addEventListener('click', function(e){
     toast('已清空全部試算價格');
     return;
   }
-  if(e.target.id === 'btnAddCash'){ openCashModal(uiState.activeAccount); return; }
+  if(e.target.id === 'btnAddCash'){ openCashModal(uiState.activeAccount, null); return; }
   if(e.target.id === 'btnApplyDiv'){ applyDividendPayout(); return; }
 });
 
@@ -1980,15 +1983,30 @@ function fallbackCopy(txt){
   ta.remove();
 }
 
-function openCashModal(accName){
+function openCashModal(accName, idx){
+  uiState.editCashCtx = idx !== null && idx !== undefined ? { account: accName, idx: idx } : null;
+  document.getElementById('cashModalTitle').textContent = uiState.editCashCtx ? '編輯資金／股利流水' : '＋新增資金／股利流水';
+  document.getElementById('btnSubmitCash').textContent = uiState.editCashCtx ? '儲存流水' : '新增流水';
   document.getElementById('cmAccount').innerHTML = ACCOUNTS.map(function(n){ return '<option value="' + esc(n) + '"' + (n===accName?' selected':'') + '>' + esc(n) + '</option>'; }).join('');
-  document.getElementById('cmItem').value = '';
-  document.getElementById('cmAmount').value = '';
-  document.getElementById('cmDate').value = todayISO();
-  document.getElementById('cmNote').value = '';
+  if(uiState.editCashCtx){
+    var cf = DATA.accounts[accName].cashflows[idx];
+    var rawNote = String((cf && cf.note) || '');
+    var m = rawNote.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    var dateVal = m ? (m[1] + '-' + String(m[2]).padStart(2,'0') + '-' + String(m[3]).padStart(2,'0')) : '';
+    var memoVal = m ? rawNote.replace(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}/, '').replace(/\s+/g, ' ').trim() : rawNote.trim();
+    document.getElementById('cmItem').value = cf ? (cf.item || '') : '';
+    document.getElementById('cmAmount').value = cf && hasNum(cf.amount) ? cf.amount : '';
+    document.getElementById('cmDate').value = dateVal;
+    document.getElementById('cmNote').value = memoVal;
+  } else {
+    document.getElementById('cmItem').value = '';
+    document.getElementById('cmAmount').value = '';
+    document.getElementById('cmDate').value = todayISO();
+    document.getElementById('cmNote').value = '';
+  }
   document.getElementById('cashModal').classList.add('open');
 }
-function closeCashModal(){ document.getElementById('cashModal').classList.remove('open'); }
+function closeCashModal(){ uiState.editCashCtx = null; document.getElementById('cashModal').classList.remove('open'); }
 document.getElementById('btnCloseCash').addEventListener('click', closeCashModal);
 document.getElementById('btnCancelCash').addEventListener('click', closeCashModal);
 document.getElementById('btnSubmitCash').addEventListener('click', function(){
@@ -1996,12 +2014,25 @@ document.getElementById('btnSubmitCash').addEventListener('click', function(){
   var item = document.getElementById('cmItem').value.trim() || '資金異動';
   var amount = num(document.getElementById('cmAmount').value);
   var memo = document.getElementById('cmNote').value.trim();
-  var cDate = document.getElementById('cmDate').value || todayISO();
-  var note = cDate.replace(/-/g,'/') + (memo ? ' ' + memo : '');
-  DATA.accounts[accName].cashflows.push({ id: uid(), item: item, amount: Math.round(amount), note: note });
+  var cDate = document.getElementById('cmDate').value;
+  var note = cDate ? (cDate.replace(/-/g,'/') + (memo ? ' ' + memo : '')) : memo;
+  var wasEdit = !!uiState.editCashCtx;
+  if(wasEdit){
+    var oldArr = DATA.accounts[uiState.editCashCtx.account].cashflows;
+    var oldRec = oldArr[uiState.editCashCtx.idx];
+    var rec = { id: (oldRec && oldRec.id) ? oldRec.id : uid(), item: item, amount: Math.round(amount), note: note };
+    if(uiState.editCashCtx.account === accName){
+      oldArr[uiState.editCashCtx.idx] = rec;
+    } else {
+      oldArr.splice(uiState.editCashCtx.idx, 1);
+      DATA.accounts[accName].cashflows.push(rec);
+    }
+  } else {
+    DATA.accounts[accName].cashflows.push({ id: uid(), item: item, amount: Math.round(amount), note: note });
+  }
   DATA.hasData = true;
   saveData(); closeCashModal(); renderAll();
-  toast('已新增流水：' + item);
+  toast((wasEdit ? '已更新流水：' : '已新增流水：') + item);
 });
 
 // === Desktop One-Click Cloud Sync (Anti-Overwrite) ===
@@ -2374,7 +2405,7 @@ document.getElementById('inpJsonFile').addEventListener('change', function(e){
 });
 
 renderAll();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=33').catch(function(){}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=34').catch(function(){}); }
 })();
 </script>
 </body>
